@@ -1,0 +1,71 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { App } from '../src/App';
+import { WorkspaceStore } from '../src/core';
+import { MemoryStorageAdapter } from '../src/storage';
+
+function renderWithFreshStore(seedOnEmpty = false) {
+  const store = new WorkspaceStore(new MemoryStorageAdapter(), { seedOnEmpty });
+  render(<App store={store} />);
+  return store;
+}
+
+describe('DefterCore Çalışma Alanı Arayüzü', () => {
+  it('görev ekler, tamamlandı olarak işaretler ve boş başlıkta hata uyarısı gösterir', async () => {
+    const user = userEvent.setup();
+    renderWithFreshStore(false);
+
+    const input = screen.getByLabelText('Yeni görev başlığı');
+    await user.click(screen.getByRole('button', { name: 'Ekle' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Başlık boş bırakılamaz.');
+
+    await user.type(input, 'Eklenti testlerini çalıştır{Enter}');
+    expect(screen.getByText('Eklenti testlerini çalıştır')).toBeInTheDocument();
+
+    const checkbox = screen.getByRole('checkbox', {
+      name: 'Eklenti testlerini çalıştır görevini tamamlandı olarak işaretle',
+    });
+    await user.click(checkbox);
+    expect(screen.getByText('Bugün için bekleyen görev kalmadı.')).toBeInTheDocument();
+  });
+
+  it('Notlar ekranında not oluşturur, düzenler ve siler', async () => {
+    const user = userEvent.setup();
+    renderWithFreshStore(false);
+
+    await user.click(screen.getByRole('button', { name: /^Notlar/ }));
+    await user.click(screen.getByRole('button', { name: 'Yeni not' }));
+
+    const titleInput = screen.getByLabelText('Not başlığı');
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Mimari Özet');
+    await user.tab();
+
+    const bodyArea = screen.getByLabelText('Not metni');
+    await user.type(bodyArea, 'Çekirdek tek renk mürekkeple çizilir.');
+    expect(screen.getByDisplayValue('Çekirdek tek renk mürekkeple çizilir.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Notu sil' }));
+    expect(screen.getByText('Henüz not oluşturulmadı.')).toBeInTheDocument();
+  });
+
+  it('Türkçe aramada İ/i dönüşümünü doğru eşleştirir ve Yuvaları göster anahtarını çalıştırır', async () => {
+    const user = userEvent.setup();
+    const store = renderWithFreshStore(false);
+    act(() => {
+      store.createTask({ title: 'İstanbul raporu' });
+      store.createTask({ title: 'Alışveriş listesi' });
+    });
+
+    const searchInput = screen.getByLabelText('Görev ve notlarda ara');
+    await user.type(searchInput, 'istanbul');
+    expect(screen.getByText('İstanbul raporu')).toBeInTheDocument();
+    expect(screen.queryByText('Alışveriş listesi')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Yuvaları göster' }));
+    expect(screen.getByText('task.margin · boş')).toBeInTheDocument();
+    expect(screen.getByText('task.meta · boş')).toBeInTheDocument();
+    expect(screen.getByText('today.aside · boş')).toBeInTheDocument();
+  });
+});

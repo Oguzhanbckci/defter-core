@@ -1,35 +1,46 @@
 :root {
-  /* Yüzeyler: Sıcak kağıt ve temiz çalışma tezgâhı */
-  --bg-canvas: #f6f4ef;
-  --bg-surface: #ffffff;
-  --bg-subtle: #efece4;
-  --bg-sidebar: #eeeae0;
+  /* Yüzeyler: Sıcak mineral taş kâğıdı */
+  --paper-bg: #efece4;
+  --sheet-bg: #fbfaf7;
+  --pure-bg: #ffffff;
+  --subtle-bg: #e6e2d8;
 
-  /* Çizgiler: İnce taş ayırıcılar */
-  --border-hairline: #dfdcd4;
-  --border-strong: #c6c1b5;
+  /* Çizgiler */
+  --rule-color: #d2cec3;
+  --rule-strong: #b2ada0;
 
-  /* Mürekkep / Tipografi */
-  --ink-primary: #191918;
-  --ink-secondary: #54524c;
-  --ink-muted: #7c7970;
+  /* Çekirdek tek renk mürekkep */
+  --ink: #1c2421;
+  --ink-muted: #5b635e;
 
-  /* Vurgu renkleri (mor-mavi degrade yok) */
-  --accent-primary: #1f5e4b;
-  --accent-primary-hover: #174738;
-  --accent-primary-soft: #e6f0ec;
-  --accent-warm: #b45309;
-  --accent-warm-soft: #f9efe2;
-  --accent-danger: #b91c1c;
-  --accent-danger-soft: #fbeaea;
+  /* Tek istisna: semantik hata rengi (her zaman ikon + metinle birlikte) */
+  --ink-error: #b42318;
+  --error-bg: #fdf2f2;
 
-  /* Tipografi */
-  --font-sans: 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
+  /* Tipografi (@fontsource ile çevrimdışı gömülü) */
+  --font-ui: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-editorial: 'Literata', Georgia, 'Times New Roman', serif;
+  --font-mono: 'IBM Plex Mono', Consolas, ui-monospace, monospace;
 
-  /* Ölçüler */
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  /* Boyut ölçeği: 13, 15, 18, 24 */
+  --text-sm: 13px;
+  --text-base: 15px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+
+  /* Boşluk ölçeği: 4, 8, 16, 24, 40 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 40px;
+
+  /* Köşe yarıçapları: satırlarda 0, kontrollerde 2px */
+  --radius-control: 2px;
+
+  /* Düzen ölçüleri */
+  --sidebar-width: 228px;
+  --layer-bar-height: 38px;
 }
 
 *,
@@ -42,10 +53,12 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--bg-canvas);
-  color: var(--ink-primary);
-  font-family: var(--font-sans);
-  font-size: 15px;
+  height: 100%;
+  background-color: var(--paper-bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  font-weight: 400;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -58,7 +71,20 @@ select {
   color: inherit;
 }
 
+button {
+  cursor: pointer;
+}
+
 :focus-visible {
-  outline: 2px solid var(--accent-primary);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

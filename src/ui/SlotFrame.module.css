@@ -1,0 +1,37 @@
+.frame {
+  position: relative;
+  display: block;
+  border: 1px dashed var(--rule-strong);
+  padding: 6px 8px;
+  margin-top: 8px;
+  background-color: transparent;
+}
+
+.inlineFrame {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px dashed var(--rule-strong);
+  padding: 1px 6px;
+  margin: 0;
+  vertical-align: middle;
+}
+
+.slotTag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.blockHeader {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.plainInline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
