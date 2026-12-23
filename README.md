@@ -50,12 +50,3 @@ npm test
 
 # Tip kontrolü ve üretim derlemesi
 npm run build
-```
-
----
-
-## Proje Bilgileri
-
-- **Hazırlayan:** Oğuzhan Bıçakcı (`234410084`)
-- **Ders Sorumlusu:** Ahmet Nusret Özalp
-- **Bölüm:** Kastamonu Üniversitesi — Yazılım Mühendisliği Bölümü

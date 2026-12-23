@@ -3,11 +3,16 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { App } from '../src/App';
 import { WorkspaceStore } from '../src/core';
+import { PluginManager, PluginRegistry } from '../src/plugin-manager';
 import { MemoryStorageAdapter } from '../src/storage';
 
 function renderWithFreshStore(seedOnEmpty = false) {
-  const store = new WorkspaceStore(new MemoryStorageAdapter(), { seedOnEmpty });
-  render(<App store={store} />);
+  const adapter = new MemoryStorageAdapter();
+  const store = new WorkspaceStore(adapter, { seedOnEmpty });
+  const registry = new PluginRegistry();
+  const pluginManager = new PluginManager(registry, store, adapter);
+  pluginManager.initialize();
+  render(<App store={store} pluginManager={pluginManager} />);
   return store;
 }
 

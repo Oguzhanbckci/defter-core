@@ -1,4 +1,9 @@
 export {
+  type WorkspaceEventHandler,
+  type WorkspaceEventMap,
+  type WorkspaceEventName,
+} from './events';
+export {
   CORRUPTED_BACKUP_KEY,
   ITEMS_STORAGE_KEY,
   SEEDED_STORAGE_KEY,

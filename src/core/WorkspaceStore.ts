@@ -3,6 +3,7 @@ import {
   StorageWriteError,
   type StorageAdapter,
 } from '../storage/StorageAdapter';
+import type { WorkspaceEventHandler, WorkspaceEventMap, WorkspaceEventName } from './events';
 import { createSeedItems } from './seedData';
 import { matchesQueryTr } from './turkishText';
 import {
@@ -68,6 +69,7 @@ export class WorkspaceStore {
   private readonly adapter: StorageAdapter;
   private readonly now: () => Date;
   private readonly listeners = new Set<Listener>();
+  private readonly eventListeners = new Map<WorkspaceEventName, Set<(payload: never) => void>>();
   private items: WorkspaceItem[] = [];
   private lastError: Error | null = null;
   private snapshot: WorkspaceSnapshot;
@@ -160,6 +162,40 @@ export class WorkspaceStore {
     return cleaned;
   }
 
+  private emitEvent<K extends WorkspaceEventName>(event: K, payload: WorkspaceEventMap[K]): void {
+    const handlers = this.eventListeners.get(event);
+    if (!handlers) {
+      return;
+    }
+    for (const handler of [...handlers]) {
+      try {
+        (handler as WorkspaceEventHandler<K>)(payload);
+      } catch {
+        // Hatalı bir dinleyici çekirdek veri kaydını etkilememelidir.
+      }
+    }
+  }
+
+  onEvent<K extends WorkspaceEventName>(
+    event: K,
+    handler: WorkspaceEventHandler<K>,
+  ): () => void {
+    let set = this.eventListeners.get(event);
+    if (!set) {
+      set = new Set();
+      this.eventListeners.set(event, set);
+    }
+    const wrapped = handler as (payload: never) => void;
+    set.add(wrapped);
+    return () => {
+      set?.delete(wrapped);
+    };
+  }
+
+  getNow(): Date {
+    return this.now();
+  }
+
   subscribe = (listener: Listener): (() => void) => {
     this.listeners.add(listener);
     return () => {
@@ -226,6 +262,7 @@ export class WorkspaceStore {
       updatedAt: stamp,
     };
     this.persist([task, ...this.items]);
+    this.emitEvent('task:created', { item: task });
     return task;
   }
 
@@ -240,6 +277,7 @@ export class WorkspaceStore {
       updatedAt: this.now().toISOString(),
     };
     this.persist(this.items.map((item) => (item.id === id ? updated : item)));
+    this.emitEvent('task:toggled', { item: updated });
     return updated;
   }
 
@@ -257,6 +295,7 @@ export class WorkspaceStore {
       updatedAt: this.now().toISOString(),
     };
     this.persist(this.items.map((item) => (item.id === id ? updated : item)));
+    this.emitEvent('task:updated', { item: updated });
     return updated;
   }
 
@@ -266,6 +305,7 @@ export class WorkspaceStore {
       throw new CoreValidationError('Silinmek istenen görev bulunamadı.');
     }
     this.persist(this.items.filter((item) => item.id !== id));
+    this.emitEvent('task:deleted', { itemId: id });
   }
 
   createNote(input: { title: string; content?: string }): NoteItem {
@@ -280,6 +320,7 @@ export class WorkspaceStore {
       updatedAt: stamp,
     };
     this.persist([note, ...this.items]);
+    this.emitEvent('note:created', { item: note });
     return note;
   }
 
@@ -296,6 +337,7 @@ export class WorkspaceStore {
       updatedAt: this.now().toISOString(),
     };
     this.persist(this.items.map((item) => (item.id === id ? updated : item)));
+    this.emitEvent('note:updated', { item: updated });
     return updated;
   }
 
@@ -305,5 +347,6 @@ export class WorkspaceStore {
       throw new CoreValidationError('Silinmek istenen not bulunamadı.');
     }
     this.persist(this.items.filter((item) => item.id !== id));
+    this.emitEvent('note:deleted', { itemId: id });
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from 'react';
 import {
   CoreValidationError,
   WorkspaceStore,
@@ -6,6 +6,7 @@ import {
   formatShortDateTr,
   type TaskStatusFilter,
 } from '../core';
+import { PluginManager } from '../plugin-manager';
 import { SlotFrame } from './SlotFrame';
 import {
   AlertIcon,
@@ -24,25 +25,17 @@ type NavView = 'today' | 'tasks' | 'notes' | 'plugins';
 
 interface WorkbenchProps {
   store: WorkspaceStore;
+  pluginManager: PluginManager;
 }
 
-const PLANNED_PLUGIN_STRIPS = [
-  {
-    id: 'tag-plugin',
-    name: 'Etiketleme Eklentisi',
-    desc: 'Not ve görevlere çoklu etiket ekler, etiket oluşturur ve filtreleme sağlar.',
-    meta: 'Hedef yuvalar: task.meta, note.meta, editor.fields, list.toolbar · Aşama 4',
-  },
-  {
-    id: 'priority-deadline-plugin',
-    name: 'Öncelik ve Son Tarih Eklentisi',
-    desc: 'Görevlere düşük/orta/yüksek öncelik ve son tarih atar; yaklaşan tarihleri ayırt eder.',
-    meta: 'Hedef yuvalar: task.margin, task.meta, editor.fields, list.toolbar, today.aside · Aşama 4',
-  },
-] as const;
-
-export function Workbench({ store }: WorkbenchProps) {
-  const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+export function Workbench({ store, pluginManager }: WorkbenchProps) {
+  useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  useSyncExternalStore(
+    pluginManager.subscribe,
+    pluginManager.getSnapshot,
+    pluginManager.getSnapshot,
+  );
+  const storeSnapshot = store.getSnapshot();
 
   const [view, setView] = useState<NavView>('today');
   const [searchQuery, setSearchQuery] = useState('');
@@ -56,28 +49,40 @@ export function Workbench({ store }: WorkbenchProps) {
   const [uiError, setUiError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const activeError = uiError ?? snapshot.lastError?.message ?? null;
+  const activeError = uiError ?? storeSnapshot.lastError?.message ?? null;
 
   useEffect(() => {
     if (!notice) {
       return undefined;
     }
-    const timer = window.setTimeout(() => setNotice(null), 2600);
+    const timer = window.setTimeout(() => setNotice(null), 3000);
     return () => window.clearTimeout(timer);
   }, [notice]);
 
   const allTasks = store.getTasks();
-  const activeTasks = store.getTasks({ status: 'active', query: searchQuery });
-  const filteredTasks = store.getTasks({ status: statusFilter, query: searchQuery });
+  const activeTasks = pluginManager.applyTaskTransforms(
+    store.getTasks({ status: 'active', query: searchQuery }),
+  );
+  const filteredTasks = pluginManager.applyTaskTransforms(
+    store.getTasks({ status: statusFilter, query: searchQuery }),
+  );
   const allNotes = store.getNotes();
-  const filteredNotes = store.getNotes({ query: searchQuery });
+  const filteredNotes = pluginManager.applyNoteTransforms(store.getNotes({ query: searchQuery }));
 
-  const selectedTask =
-    selectedTaskId ? filteredTasks.find((t) => t.id === selectedTaskId) ?? allTasks.find((t) => t.id === selectedTaskId) ?? null : null;
-  const effectiveSelectedNote =
-    selectedNoteId
-      ? filteredNotes.find((n) => n.id === selectedNoteId) ?? allNotes.find((n) => n.id === selectedNoteId) ?? null
-      : filteredNotes[0] ?? null;
+  const descriptors = pluginManager.getPluginDescriptors();
+  const compatibleDescriptors = descriptors.filter((d) => d.status !== 'incompatible');
+  const enabledPluginCount = pluginManager.getEnabledCount();
+
+  const selectedTask = selectedTaskId
+    ? filteredTasks.find((t) => t.id === selectedTaskId) ??
+      allTasks.find((t) => t.id === selectedTaskId) ??
+      null
+    : null;
+  const effectiveSelectedNote = selectedNoteId
+    ? filteredNotes.find((n) => n.id === selectedNoteId) ??
+      allNotes.find((n) => n.id === selectedNoteId) ??
+      null
+    : filteredNotes[0] ?? null;
 
   function dismissError() {
     setUiError(null);
@@ -92,6 +97,20 @@ export function Workbench({ store }: WorkbenchProps) {
     setView(nextView);
     setSidebarOpen(false);
     setMobileDetailOpen(false);
+  }
+
+  function handleTogglePlugin(pluginId: string, pluginName: string) {
+    try {
+      const enabled = pluginManager.togglePlugin(pluginId);
+      setUiError(null);
+      if (enabled) {
+        showNotice(`${pluginName} etkinleştirildi.`);
+      } else {
+        showNotice(`${pluginName} kapalı. Kayıtlı verilerin silinmedi.`);
+      }
+    } catch (err) {
+      setUiError(err instanceof Error ? err.message : 'Eklenti durumu değiştirilemedi.');
+    }
   }
 
   function handleCreateTask(event: FormEvent) {
@@ -299,7 +318,7 @@ export function Workbench({ store }: WorkbenchProps) {
             onClick={() => handleNavigate('plugins')}
           >
             <span>Eklentiler</span>
-            <span className={styles.navCount}>0</span>
+            <span className={styles.navCount}>{enabledPluginCount}</span>
           </button>
         </nav>
 
@@ -402,7 +421,17 @@ export function Workbench({ store }: WorkbenchProps) {
                     <ul className={styles.ruledList}>
                       {activeTasks.map((task) => (
                         <li key={task.id} className={styles.taskRow}>
-                          <SlotFrame name="task.margin" showSlots={showSlots} inline />
+                          <SlotFrame
+                            name="task.margin"
+                            showSlots={showSlots}
+                            inline
+                            result={pluginManager.renderSlot('task.margin', {
+                              task,
+                              targetItem: task,
+                              view: 'today',
+                              onSelectTask: openTaskInPane,
+                            })}
+                          />
                           <button
                             type="button"
                             role="checkbox"
@@ -420,7 +449,17 @@ export function Workbench({ store }: WorkbenchProps) {
                           >
                             {task.title}
                           </button>
-                          <SlotFrame name="task.meta" showSlots={showSlots} inline />
+                          <SlotFrame
+                            name="task.meta"
+                            showSlots={showSlots}
+                            inline
+                            result={pluginManager.renderSlot('task.meta', {
+                              task,
+                              targetItem: task,
+                              view: 'today',
+                              onSelectTask: openTaskInPane,
+                            })}
+                          />
                         </li>
                       ))}
                     </ul>
@@ -457,13 +496,31 @@ export function Workbench({ store }: WorkbenchProps) {
                           <span className={styles.notePreviewDate}>
                             {formatShortDateTr(note.updatedAt)}
                           </span>
-                          <SlotFrame name="note.meta" showSlots={showSlots} inline />
+                          <SlotFrame
+                            name="note.meta"
+                            showSlots={showSlots}
+                            inline
+                            result={pluginManager.renderSlot('note.meta', {
+                              note,
+                              targetItem: note,
+                              view: 'today',
+                              onSelectNote: openNoteInPane,
+                            })}
+                          />
                         </button>
                       ))}
                     </div>
                   )}
 
-                  <SlotFrame name="today.aside" showSlots={showSlots} />
+                  <SlotFrame
+                    name="today.aside"
+                    showSlots={showSlots}
+                    result={pluginManager.renderSlot('today.aside', {
+                      view: 'today',
+                      onSelectTask: openTaskInPane,
+                      onSelectNote: openNoteInPane,
+                    })}
+                  />
                 </section>
               </div>
             </div>
@@ -511,13 +568,20 @@ export function Workbench({ store }: WorkbenchProps) {
                 ))}
               </div>
 
-              <SlotFrame name="list.toolbar" showSlots={showSlots} />
+              <SlotFrame
+                name="list.toolbar"
+                showSlots={showSlots}
+                result={pluginManager.renderSlot('list.toolbar', {
+                  view: 'tasks',
+                  onSelectTask: openTaskInPane,
+                })}
+              />
 
               {filteredTasks.length === 0 ? (
                 <p className={styles.emptyLine}>
                   {searchQuery
                     ? 'Aramayla eşleşen görev bulunamadı.'
-                    : 'Henüz görev yok. Yukarıya yazıp Enter\'a bas.'}
+                    : "Henüz görev yok. Yukarıya yazıp Enter'a bas."}
                 </p>
               ) : (
                 <ul className={styles.ruledList}>
@@ -528,7 +592,17 @@ export function Workbench({ store }: WorkbenchProps) {
                         key={task.id}
                         className={`${styles.taskRow} ${isSelected ? styles.taskRowSelected : ''}`}
                       >
-                        <SlotFrame name="task.margin" showSlots={showSlots} inline />
+                        <SlotFrame
+                          name="task.margin"
+                          showSlots={showSlots}
+                          inline
+                          result={pluginManager.renderSlot('task.margin', {
+                            task,
+                            targetItem: task,
+                            view: 'tasks',
+                            onSelectTask: openTaskInPane,
+                          })}
+                        />
                         <button
                           type="button"
                           role="checkbox"
@@ -549,7 +623,17 @@ export function Workbench({ store }: WorkbenchProps) {
                         >
                           {task.title}
                         </button>
-                        <SlotFrame name="task.meta" showSlots={showSlots} inline />
+                        <SlotFrame
+                          name="task.meta"
+                          showSlots={showSlots}
+                          inline
+                          result={pluginManager.renderSlot('task.meta', {
+                            task,
+                            targetItem: task,
+                            view: 'tasks',
+                            onSelectTask: openTaskInPane,
+                          })}
+                        />
                       </li>
                     );
                   })}
@@ -605,7 +689,15 @@ export function Workbench({ store }: WorkbenchProps) {
                     className={styles.detailNotesArea}
                   />
 
-                  <SlotFrame name="editor.fields" showSlots={showSlots} />
+                  <SlotFrame
+                    name="editor.fields"
+                    showSlots={showSlots}
+                    result={pluginManager.renderSlot('editor.fields', {
+                      task: selectedTask,
+                      targetItem: selectedTask,
+                      view: 'tasks',
+                    })}
+                  />
 
                   <div className={styles.detailMetaBlock}>
                     <span>Oluşturulma: {formatShortDateTr(selectedTask.createdAt)}</span>
@@ -644,6 +736,15 @@ export function Workbench({ store }: WorkbenchProps) {
                 </button>
               </div>
 
+              <SlotFrame
+                name="list.toolbar"
+                showSlots={showSlots}
+                result={pluginManager.renderSlot('list.toolbar', {
+                  view: 'notes',
+                  onSelectNote: openNoteInPane,
+                })}
+              />
+
               {filteredNotes.length === 0 ? (
                 <p className={styles.emptyLine}>
                   {searchQuery ? 'Aramayla eşleşen not bulunamadı.' : 'Henüz not oluşturulmadı.'}
@@ -669,7 +770,17 @@ export function Workbench({ store }: WorkbenchProps) {
                         <span className={styles.notePreviewDate}>
                           {formatShortDateTr(note.updatedAt)}
                         </span>
-                        <SlotFrame name="note.meta" showSlots={showSlots} inline />
+                        <SlotFrame
+                          name="note.meta"
+                          showSlots={showSlots}
+                          inline
+                          result={pluginManager.renderSlot('note.meta', {
+                            note,
+                            targetItem: note,
+                            view: 'notes',
+                            onSelectNote: openNoteInPane,
+                          })}
+                        />
                       </button>
                     );
                   })}
@@ -712,7 +823,15 @@ export function Workbench({ store }: WorkbenchProps) {
                     className={styles.noteBodyArea}
                   />
 
-                  <SlotFrame name="editor.fields" showSlots={showSlots} />
+                  <SlotFrame
+                    name="editor.fields"
+                    showSlots={showSlots}
+                    result={pluginManager.renderSlot('editor.fields', {
+                      note: effectiveSelectedNote,
+                      targetItem: effectiveSelectedNote,
+                      view: 'notes',
+                    })}
+                  />
 
                   <footer className={styles.noteFooter}>
                     <span>
@@ -743,32 +862,100 @@ export function Workbench({ store }: WorkbenchProps) {
             <div className={styles.todayInner}>
               <header className={styles.pageHeader}>
                 <div>
-                  <p className={styles.dateLine}>Sözleşme: PluginContract v1.0.0</p>
+                  <p className={styles.dateLine}>
+                    Sözleşme: PluginContract v1.0.0 · {enabledPluginCount} etkin /{' '}
+                    {compatibleDescriptors.length} uyumlu
+                  </p>
                   <h1 className={styles.pageTitle}>Eklentiler</h1>
                 </div>
               </header>
 
-              <p className={styles.emptyLine}>
-                Çekirdek sistem şu an tek renkli mürekkeple çalışıyor. Aşama 3 ve Aşama 4 içinde{' '}
-                <strong>PluginRegistry</strong>, <strong>PluginManager</strong> ve aşağıdaki iki
-                yerleşik eklenti bu ekrana bağlanacaktır. Alt çubuktaki{' '}
-                <strong>Yuvaları göster</strong> anahtarıyla genişletme noktalarını şimdiden
-                inceleyebilirsiniz.
-              </p>
+              {descriptors.length === 0 ? (
+                <p className={styles.emptyLine}>Sisteme kayıtlı eklenti bulunmuyor.</p>
+              ) : (
+                <div>
+                  {descriptors.map((desc) => {
+                    const isEnabled = desc.status === 'enabled';
+                    const isBroken = desc.status === 'incompatible' || desc.status === 'error';
+                    const barColor = isEnabled
+                      ? desc.manifest.ink
+                      : isBroken
+                        ? 'var(--ink-error)'
+                        : 'var(--rule-strong)';
 
-              <div>
-                {PLANNED_PLUGIN_STRIPS.map((strip) => (
-                  <article key={strip.id} className={styles.pluginStrip}>
-                    <span className={styles.stripInkBlock} aria-hidden="true" />
-                    <div>
-                      <h2 className={styles.stripTitle}>{strip.name}</h2>
-                      <p className={styles.stripDesc}>{strip.desc}</p>
-                      <p className={styles.stripMeta}>{strip.meta}</p>
-                    </div>
-                    <span className={styles.stripState}>Sıradaki aşama</span>
-                  </article>
-                ))}
-              </div>
+                    return (
+                      <article key={desc.id} className={styles.pluginStrip}>
+                        <span
+                          className={styles.stripInkBlock}
+                          style={{ backgroundColor: barColor }}
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <h2 className={styles.stripTitle}>{desc.manifest.name}</h2>
+                          <p className={styles.stripDesc}>{desc.manifest.description}</p>
+                          <p className={styles.stripMeta}>
+                            {desc.manifest.id} · sürüm {desc.manifest.version} · API{' '}
+                            {desc.manifest.apiVersion} · yuvalar: {desc.manifest.slots.join(', ')}
+                          </p>
+
+                          {isBroken && desc.errorMessage && (
+                            <div className={styles.stripErrorBox} role="alert">
+                              <AlertIcon />
+                              <span>{desc.errorMessage}</span>
+                            </div>
+                          )}
+
+                          {!isBroken && desc.renderPreview && (
+                            <div className={styles.stripPreview}>
+                              <span className={styles.stripPreviewLabel}>Örnek satır:</span>
+                              <span className={styles.stripPreviewTitle}>
+                                ☐ Yazılım Mühendisliği raporunu teslim et
+                              </span>
+                              {isEnabled ? (
+                                <span
+                                  style={
+                                    {
+                                      '--plugin-ink': desc.manifest.ink,
+                                      color: desc.manifest.ink,
+                                    } as CSSProperties
+                                  }
+                                >
+                                  {desc.renderPreview(desc.manifest.ink)}
+                                </span>
+                              ) : (
+                                <span className={styles.stripPreviewMuted}>
+                                  Eklenti kapalı — katman gizlendi, kayıtlı veriler korunuyor.
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        {isBroken ? (
+                          <span className={styles.stripStateError}>
+                            <AlertIcon />
+                            <span>Yüklenemedi</span>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={isEnabled}
+                            aria-label={`${desc.manifest.name} eklentisini ${isEnabled ? 'kapat' : 'aç'}`}
+                            className={`${styles.stripSwitchBtn} ${isEnabled ? styles.stripSwitchOn : ''}`}
+                            style={
+                              isEnabled ? { backgroundColor: desc.manifest.ink } : undefined
+                            }
+                            onClick={() => handleTogglePlugin(desc.id, desc.manifest.name)}
+                          >
+                            {isEnabled ? 'Açık' : 'Kapalı'}
+                          </button>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -776,10 +963,47 @@ export function Workbench({ store }: WorkbenchProps) {
 
       <footer className={styles.layerBar} aria-label="Katman çubuğu">
         <div className={styles.layerList}>
-          <span className={styles.coreLayerChip}>
-            <span className={styles.inkSwatch} aria-hidden="true" />
-            <span>Çekirdek katmanı (etkin eklenti: 0)</span>
-          </span>
+          {compatibleDescriptors.length === 0 ? (
+            <span className={styles.coreLayerChip}>
+              <span className={styles.inkSwatch} aria-hidden="true" />
+              <span>Çekirdek katmanı (etkin eklenti: 0)</span>
+            </span>
+          ) : (
+            <>
+              <span className={styles.coreLayerChip}>
+                <span className={styles.inkSwatch} aria-hidden="true" />
+                <span>Çekirdek</span>
+              </span>
+              {compatibleDescriptors.map((desc) => {
+                const isEnabled = desc.status === 'enabled';
+                return (
+                  <button
+                    key={desc.id}
+                    type="button"
+                    aria-pressed={isEnabled}
+                    className={`${styles.layerToggleBtn} ${isEnabled ? styles.layerToggleOn : ''}`}
+                    onClick={() => handleTogglePlugin(desc.id, desc.manifest.name)}
+                  >
+                    <span
+                      className={styles.layerSwatch}
+                      style={
+                        isEnabled
+                          ? {
+                              backgroundColor: desc.manifest.ink,
+                              borderColor: desc.manifest.ink,
+                            }
+                          : undefined
+                      }
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {desc.manifest.name}: {isEnabled ? 'açık' : 'kapalı'}
+                    </span>
+                  </button>
+                );
+              })}
+            </>
+          )}
         </div>
         <button
           type="button"

@@ -10,7 +10,8 @@
 .inlineFrame {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 6px;
   border: 1px dashed var(--rule-strong);
   padding: 1px 6px;
   margin: 0;
@@ -33,5 +34,17 @@
 .plainInline {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
+}
+
+.plainBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pluginLayer {
+  transition: opacity 180ms ease;
 }

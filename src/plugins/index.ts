@@ -1,5 +1,6 @@
-/**
- * Yerleşik eklentiler (Plugins):
- * Aşama 4'te Etiketleme Eklentisi (tag-plugin) ve Öncelik & Son Tarih Eklentisi (priority-deadline-plugin) burada yer alacaktır.
- */
-export const BUILTIN_PLUGIN_SLOTS = ['tag-plugin', 'priority-deadline-plugin'] as const;
+import type { DefterPlugin } from '../plugin-api';
+import { legacyIncompatiblePlugin } from './legacyIncompatiblePlugin';
+
+export const BUILTIN_PLUGINS: readonly DefterPlugin[] = [legacyIncompatiblePlugin];
+
+export { legacyIncompatiblePlugin };
