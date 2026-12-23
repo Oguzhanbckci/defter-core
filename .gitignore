@@ -1,0 +1,16 @@
+# Bağımlılıklar ve derleme çıktıları
+node_modules/
+dist/
+coverage/
+.vite/
+
+# Ortam ve yerel dosyalar
+*.local
+.env
+.env.*
+
+# İşletim sistemi ve editör
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

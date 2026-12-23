@@ -1,0 +1,64 @@
+:root {
+  /* Yüzeyler: Sıcak kağıt ve temiz çalışma tezgâhı */
+  --bg-canvas: #f6f4ef;
+  --bg-surface: #ffffff;
+  --bg-subtle: #efece4;
+  --bg-sidebar: #eeeae0;
+
+  /* Çizgiler: İnce taş ayırıcılar */
+  --border-hairline: #dfdcd4;
+  --border-strong: #c6c1b5;
+
+  /* Mürekkep / Tipografi */
+  --ink-primary: #191918;
+  --ink-secondary: #54524c;
+  --ink-muted: #7c7970;
+
+  /* Vurgu renkleri (mor-mavi degrade yok) */
+  --accent-primary: #1f5e4b;
+  --accent-primary-hover: #174738;
+  --accent-primary-soft: #e6f0ec;
+  --accent-warm: #b45309;
+  --accent-warm-soft: #f9efe2;
+  --accent-danger: #b91c1c;
+  --accent-danger-soft: #fbeaea;
+
+  /* Tipografi */
+  --font-sans: 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
+
+  /* Ölçüler */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
