@@ -16,7 +16,7 @@ export function LayeredNotebookMark({ className }: IconProps) {
       aria-hidden="true"
     >
       <rect x="3" y="6" width="14" height="15" stroke="currentColor" strokeWidth="1.4" opacity="0.45" />
-      <rect x="6" y="3" width="15" height="16" fill="var(--sheet-bg)" stroke="currentColor" strokeWidth="1.6" />
+      <rect x="6" y="3" width="15" height="16" fill="var(--sidebar-bg, #14213d)" stroke="currentColor" strokeWidth="1.6" />
       <line x1="9.5" y1="8" x2="17.5" y2="8" stroke="currentColor" strokeWidth="1.6" />
       <line x1="9.5" y1="12" x2="15" y2="12" stroke="currentColor" strokeWidth="1.4" />
     </svg>
@@ -94,6 +94,14 @@ export function LayersIcon({ className }: IconProps) {
       <path d="M8 2.2L14 5.4L8 8.6L2 5.4L8 2.2Z" stroke="currentColor" strokeWidth="1.35" />
       <path d="M2 8.2L8 11.4L14 8.2" stroke="currentColor" strokeWidth="1.35" />
       <path d="M2 10.9L8 14.1L14 10.9" stroke="currentColor" strokeWidth="1.35" />
+    </svg>
+  );
+}
+
+export function ChevronDownIcon({ className }: IconProps) {
+  return (
+    <svg className={className} width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M3.5 6L8 10.5L12.5 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
     </svg>
   );
 }

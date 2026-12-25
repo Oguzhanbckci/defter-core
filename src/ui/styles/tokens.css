@@ -1,32 +1,42 @@
 :root {
-  /* Yüzeyler: Sıcak mineral taş kâğıdı */
-  --paper-bg: #efece4;
-  --sheet-bg: #fbfaf7;
-  --pure-bg: #ffffff;
-  --subtle-bg: #e6e2d8;
+  /* Çekirdek yüzeyler */
+  --paper-bg: #F8FAFD;
+  --sheet-bg: #F8FAFD;
+  --pure-bg: #FFFFFF;
+  --subtle-bg: #ECF2FA;
+
+  /* Lacivert kenar çubuğu */
+  --sidebar-bg: #14213D;
+  --sidebar-text: #E8EEF7;
+  --sidebar-muted: #B6C3DA;
+  --sidebar-active-bg: #2A3D69;
+  --sidebar-hover-bg: #1D2E54;
+  --sidebar-rule: #25365C;
+  --sidebar-input-bg: #1D2E54;
 
   /* Çizgiler */
-  --rule-color: #d2cec3;
-  --rule-strong: #b2ada0;
+  --rule-color: #D5DEEA;
+  --rule-strong: #B4C3D9;
 
-  /* Çekirdek tek renk mürekkep */
-  --ink: #1c2421;
-  --ink-muted: #5b635e;
+  /* Çekirdek mürekkep */
+  --ink: #14213D;
+  --ink-muted: #55607A;
 
-  /* Tek istisna: semantik hata rengi (her zaman ikon + metinle birlikte) */
-  --ink-error: #b42318;
-  --error-bg: #fdf2f2;
+  /* Semantik hata rengi (yalnızca hata ve uyarı durumlarında) */
+  --ink-error: #B42318;
+  --error-bg: #FDF2F2;
 
-  /* Tipografi (@fontsource ile çevrimdışı gömülü) */
-  --font-ui: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-editorial: 'Literata', Georgia, 'Times New Roman', serif;
-  --font-mono: 'IBM Plex Mono', Consolas, ui-monospace, monospace;
+  /* Tipografi (@fontsource ile çevrimdışı gömülü — mono font kullanılmaz) */
+  --font-heading: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-ui: 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  /* Boyut ölçeği: 13, 15, 18, 24 */
-  --text-sm: 13px;
-  --text-base: 15px;
-  --text-lg: 18px;
-  --text-xl: 24px;
+  /* Boyut ölçeği */
+  --text-badge: 13px;
+  --text-desc: 15px;
+  --text-ui: 16px;
+  --text-section: 18px;
+  --text-note-title: 19px;
+  --text-page-title: 30px;
 
   /* Boşluk ölçeği: 4, 8, 16, 24, 40 */
   --space-1: 4px;
@@ -38,7 +48,7 @@
   /* Köşe yarıçapları: satırlarda 0, kontrollerde 2px */
   --radius-control: 2px;
 
-  /* Hareket ve geçiş eğrileri (DESIGN.md Bölüm 7) */
+  /* Hareket ve geçiş eğrileri */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -47,8 +57,10 @@
   --duration-panel: 240ms;
 
   /* Düzen ölçüleri */
-  --sidebar-width: 228px;
-  --layer-bar-height: 38px;
+  --topnav-min-height: 64px;
+  --content-max-width: 1160px;
+  --workspace-max-width: 1020px;
+  --layer-bar-height: 44px;
 }
 
 *,
@@ -65,7 +77,7 @@ body {
   background-color: var(--paper-bg);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: var(--text-base);
+  font-size: var(--text-ui);
   font-weight: 400;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -75,7 +87,8 @@ button,
 input,
 textarea,
 select {
-  font: inherit;
+  font-family: inherit;
+  font-size: inherit;
   color: inherit;
 }
 

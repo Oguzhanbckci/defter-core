@@ -51,7 +51,9 @@ describe('DefterCore Eklentileri (Tag + Priority & Deadline)', () => {
 
     const tagLayer = document.querySelector('[data-plugin-id="tag-plugin"]') as HTMLElement | null;
     expect(tagLayer).not.toBeNull();
-    expect(tagLayer?.style.getPropertyValue('--plugin-ink')).toBe('#2347C5');
+    expect(tagLayer?.style.getPropertyValue('--plugin-ink')).toBe('#BCD4EE');
+    expect(tagLayer?.style.getPropertyValue('--plugin-ink-text')).toBe('#14213D');
+    expect(tagLayer).toHaveStyle({ color: '#14213D' });
 
     // Boş etiket doğrulaması
     await user.click(within(detailPane).getByRole('button', { name: 'Etiket ekle' }));

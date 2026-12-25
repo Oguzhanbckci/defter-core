@@ -42,7 +42,14 @@ export function SlotFrame({
         <span
           className={styles.pluginLayer}
           data-plugin-id={item.pluginId}
-          style={{ '--plugin-ink': item.ink, color: item.ink } as CSSProperties}
+          style={
+            {
+              '--plugin-ink': item.ink,
+              '--plugin-ink-text': item.inkText,
+              '--plugin-accent': item.inkAccent,
+              color: item.inkAccent,
+            } as CSSProperties
+          }
         >
           {item.content}
         </span>

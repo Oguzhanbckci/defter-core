@@ -10,8 +10,6 @@ import { createTagPlugin, tagPlugin } from './tag-plugin';
 export const BUILTIN_PLUGINS: readonly DefterPlugin[] = [
   tagPlugin,
   priorityDeadlinePlugin,
-  faultyRenderDemoPlugin,
-  legacyIncompatiblePlugin,
 ];
 
 export {

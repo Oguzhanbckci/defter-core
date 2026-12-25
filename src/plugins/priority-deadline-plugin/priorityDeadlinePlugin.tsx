@@ -150,7 +150,9 @@ export function createPriorityDeadlinePlugin(): DefterPlugin {
       apiVersion: SUPPORTED_PLUGIN_API_VERSION,
       description:
         'Görevlere düşük, orta ve yüksek öncelik ile son tarih atar; yaklaşan ve geciken işleri öne çıkarır.',
-      ink: '#A62458',
+      ink: '#FFC62B',
+      inkText: '#14213D',
+      inkAccent: '#8F6500',
       slots: ['task.margin', 'task.meta', 'editor.fields', 'list.toolbar', 'today.aside'],
       defaultEnabled: true,
     },

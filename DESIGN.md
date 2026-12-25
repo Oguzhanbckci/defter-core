@@ -11,47 +11,49 @@ Bu belge, **DefterCore** uygulamasının görsel kimliğini, tipografi kurallar�
    - Bir eklentinin arayüze eklediği her öğe yalnızca o eklentinin `manifest.ink` alanında tanımlı baskı mürekkebi rengini taşır.
    - Çekirdek kodda hiçbir eklentinin rengi sabit olarak yer almaz.
    - Eklentiler kapatıldığında renkleri ekrandan tamamen kaybolur; uygulama (hata bildirimleri dışında) tek renkli sade bir deftere dönüşür.
-2. **Kart Yığını Değil, Çizgili Defter ve Editoryal Sayfa Düzeni:**
+2. **Kart Yığını Değil, Çizgili Defter ve Satır Altı Genişleyen Sayfa Düzeni:**
    - Gölge (`box-shadow`) kullanılmaz.
-   - Görev ve not listeleri ince `1px` ayırıcı çizgilerle bölünmüş satırlardır (`0px` satır köşe yarıçapı). Kontrollerde keskin `2px` köşe yarıçapı kullanılır.
-   - Her ekran kendi kullanım amacına göre farklılaşır: **Bugün** (günlük odak görünümü), **Görevler** (hızlı satır girişi + sağ ayrıntı yaprağı), **Notlar** (sol dizin + geniş serifli yazım sayfası) ve **Eklentiler** (canlı önizlemeli yatay şeritler).
+   - Üstte tam genişlikte lacivert (`#14213D`) yatay gezinme çubuğu yer alır; gövde kısmı ortalanmış, ferah çalışma alanıdır (`max-width: 1160px`).
+   - Görev ve not listeleri ince `1px` ayırıcı çizgilerle bölünmüş beyaz kâğıt yapraklarıdır (`#FFFFFF`). Yan panel sıkışıklığı yerine bir göreve veya nota tıklandığında ayrıntı/düzenleme paneli **doğrudan tıklanan öğenin hemen altında** satır içi (*inline accordion*) genişler.
+   - Her ekran kendi kullanım amacına göre farklılaşır: **Bugün** (günlük odak görünümü), **Görevler** (hızlı satır girişi + satır altı genişleyen ayrıntı alanı), **Notlar** (tam genişlikli not listesi + satır altı genişleyen yazım sayfası) ve **Eklentiler** (canlı önizlemeli sade yatay şeritler).
 3. **Mimari Şeffaflık (Katman Çubuğu ve Yuva Denetçisi):**
    - Ekranın altındaki sabit **Katman Çubuğu**, etkin eklentileri kendi mürekkep kareleriyle gösterir ve tek tıkla açıp kapatmayı sağlar.
    - **"Yuvaları göster"** düğmesi açıldığında tüm genişletme yuvaları (`task.margin`, `task.meta`, `note.meta`, `editor.fields`, `list.toolbar`, `today.aside`) kesik çizgiyle çerçevelenir; üzerinde yuvanın adı ve onu dolduran eklenti (veya boş olduğu) teknik yazı tipiyle belirtilir.
 
 ---
 
-## 2. Renk Token'ları (Yalnızca Açık Tema)
+## 2. Renk Token'ları (Açık Çalışma Alanı + Lacivert Kenar Çubuğu)
 
 | Rol | CSS Değişkeni | Değer | Kullanım |
 | :--- | :--- | :---: | :--- |
-| Kâğıt (dış zemin) | `--paper-bg` | `#EFECE4` | Uygulama arka planı ve sol navigasyon omurgası |
-| Yaprak (çalışma yüzeyi) | `--sheet-bg` | `#FBFAF7` | Ana çalışma alanı ve editoryal not sayfası |
-| Saf yaprak (aktif alan) | `--pure-bg` | `#FFFFFF` | Odaklanılan giriş alanları ve sağ ayrıntı yaprağı |
-| Alt yüzey | `--subtle-bg` | `#E6E2D8` | Seçili satır ve ikincil kontrol zemini |
-| Çizgi | `--rule-color` | `#D2CEC3` | `1px` satır ve panel ayırıcı çizgiler |
-| Güçlü çizgi | `--rule-strong` | `#B2ADA0` | Giriş kenarlıkları ve kesik yuva çerçeveleri |
-| Çekirdek mürekkep | `--ink` | `#1C2421` | Tüm çekirdek başlıklar, metin, buton ve odak halkası |
-| Soluk mürekkep | `--ink-muted` | `#5B635E` | İkincil açıklamalar, zaman damgaları, boş durum metinleri |
-| Hata mürekkebi | `--ink-error` | `#B42318` | Yalnızca hata uyarıları (her zaman ikon + metinle birlikte) |
-| Hata zemini | `--error-bg` | `#FDF2F2` | Hata bildirimi arka planı |
+| Arka plan (çalışma alanı) | `--paper-bg`, `--sheet-bg` | `#F8FAFD` | Ana uygulama arka planı |
+| Saf yüzey (aktif alan) | `--pure-bg` | `#FFFFFF` | Giriş alanları, sağ ayrıntı yaprağı, alt katman çubuğu |
+| Alt yüzey | `--subtle-bg` | `#ECF2FA` | Seçili satır ve hover zemini |
+| Kenar çubuğu | `--sidebar-bg` | `#14213D` | Lacivert sol navigasyon ve mobil üst çubuk |
+| Kenar çubuğu yazısı | `--sidebar-text` | `#E8EEF7` | Sol menü metin ve marka rengi |
+| Kenar çubuğu seçili öğe | `--sidebar-active-bg` | `#2A3D69` | Aktif sekme vurgusu |
+| Çizgi | `--rule-color` | `#D5DEEA` | `1px` satır ve panel ayırıcı çizgiler |
+| Çekirdek mürekkep | `--ink` | `#14213D` | Metin, onay kutusu ve `"Ekle"` butonu (yazısı beyaz) |
+| İkincil metin | `--ink-muted` | `#55607A` | Açıklamalar, zaman damgaları, boş durum metinleri |
+| Hata | `--ink-error` | `#B42318` | Yalnızca hata uyarıları (her zaman ikon + metinle birlikte) |
 
-### Eklenti Mürekkep Paleti (Aşama 3–4'te `manifest.ink` üzerinden okunur)
-- Etiketleme Eklentisi (`tag-plugin`): `#2347C5`
-- Öncelik ve Son Tarih Eklentisi (`priority-deadline-plugin`): `#A62458`
-- Örnek / Uyumsuz Demo Eklenti: `#7A5A00`
+### Eklenti Renk Paleti (`manifest.ink` / `inkText` / `inkAccent` üzerinden okunur)
+> **Kontrast kuralı:** Sarı (`#FFC62B`) ve açık mavi (`#BCD4EE`) **asla yazı rengi olarak kullanılmaz**; yalnızca dolgu rengidir ve üzerindeki yazılar daima koyu lacivert (`#14213D`) olur.
+
+- **Etiketler (`tag-plugin`):** Etiket, buton ve şerit dolgusu `#BCD4EE`, yazı `#14213D`, vurgu `#14213D`
+- **Öncelik ve Son Tarih (`priority-deadline-plugin`):** Gecikmiş rozet ve `"Açık"` butonu `#FFC62B` (yazı `#14213D`), bugün/yaklaşan rozet `#FFF3CC` (kenarlık `#8F6500`, yazı `#14213D`), öncelik çizgileri ve eklenti başlıkları `#8F6500`
+- **Demo eklentileri (`faultyRenderDemoPlugin`, `legacyIncompatiblePlugin`):** `#8F6500` (yazı `#FFFFFF`)
 
 ---
 
 ## 3. Tipografi ve Türkçe Yerelleştirme
 
-Yazı tipleri `@fontsource` ile projeye gömülür; uygulama internetsiz ortamda aynı görünümü korur.
+Yazı tipleri `@fontsource` ile projeye gömülür; mono font kullanılmaz ve uygulama internetsiz ortamda aynı görünümü korur.
 
-- **Arayüz (`--font-ui`):** `Schibsted Grotesk` (`400`, `600`)
-- **Not başlığı ve metni (`--font-editorial`):** `Literata` (`400`, `600`)
-- **Tarih, sürüm ve yuva etiketleri (`--font-mono`):** `IBM Plex Mono` (`400`, `500`), tarih ve sayaçlarda `font-variant-numeric: tabular-nums`
-- **Boyut ölçeği:** `13px`, `15px`, `18px`, `24px`
-- **Boşluk ölçeği:** `4px`, `8px`, `16px`, `24px`, `40px`
+- **Sayfa ve not başlıkları (`--font-heading`):** `Bricolage Grotesque` (`600`)
+- **Diğer tüm metinler ve not içeriği (`--font-ui`):** `Source Sans 3` (`400`, `600`)
+- **Boyut ölçeği:** sayfa başlığı `30px`, bölüm başlığı `18px/600`, not başlığı `19px`, not metni `18px` (`line-height: 1.6`), arayüz `16px`, açıklama `15px`, rozet ve tarih `13px` (`tabular-nums`)
+- **Form uyumu:** `input`, `button`, `select`, `textarea` öğelerine `font-family: inherit` uygulanır.
 - **Türkçe kuralları:** `<html lang="tr">` kullanılır; CSS ile `text-transform: uppercase` uygulanmaz; aramada `.toLocaleLowerCase('tr-TR')` kullanılır (`İ/i` ve `I/ı` doğru eşleşir).
 
 ---

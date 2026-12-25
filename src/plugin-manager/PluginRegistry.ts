@@ -32,6 +32,12 @@ function validateManifest(plugin: DefterPlugin): string | null {
   if (!HEX_COLOR_PATTERN.test(manifest.ink)) {
     return `"${manifest.id}" eklentisinin mürekkep rengi #RRGGBB biçiminde olmalıdır.`;
   }
+  if (manifest.inkText !== undefined && !HEX_COLOR_PATTERN.test(manifest.inkText)) {
+    return `"${manifest.id}" eklentisinin inkText rengi #RRGGBB biçiminde olmalıdır.`;
+  }
+  if (manifest.inkAccent !== undefined && !HEX_COLOR_PATTERN.test(manifest.inkAccent)) {
+    return `"${manifest.id}" eklentisinin inkAccent rengi #RRGGBB biçiminde olmalıdır.`;
+  }
   if (!Array.isArray(manifest.slots)) {
     return `"${manifest.id}" eklentisinde slots alanı bir dizi olmalıdır.`;
   }

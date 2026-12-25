@@ -1,9 +1,10 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { App } from '../src/App';
 import { WorkspaceStore } from '../src/core';
 import { PluginManager, PluginRegistry } from '../src/plugin-manager';
+import { BUILTIN_PLUGINS } from '../src/plugins';
 import { MemoryStorageAdapter } from '../src/storage';
 
 function renderWithFreshStore(seedOnEmpty = false) {
@@ -129,5 +130,73 @@ describe('DefterCore Çalışma Alanı Arayüzü', () => {
     await user.keyboard('a/b');
     expect(quickTaskInput).toHaveValue('a/b');
     expect(quickTaskInput).toHaveFocus();
+  });
+
+  it('N kısayolu yazım alanı dışındayken yeni görev girişine odaklanır', async () => {
+    const user = userEvent.setup();
+    renderWithFreshStore(false);
+
+    await user.click(document.body);
+    await user.keyboard('n');
+    expect(screen.getByLabelText('Yeni görev başlığı')).toHaveFocus();
+  });
+
+  it('tıklanan görevin ve notun ayrıntılarını doğrudan ilgili satırın altında genişletir ve daraltır', async () => {
+    const user = userEvent.setup();
+    const store = renderWithFreshStore(false);
+    act(() => {
+      store.createTask({ title: 'Birinci Görev' });
+      store.createTask({ title: 'İkinci Görev' });
+      store.createNote({ title: 'Birinci Not', content: 'Not içeriği bir' });
+      store.createNote({ title: 'İkinci Not', content: 'Not içeriği iki' });
+    });
+
+    // Görevler ekranında tıklanan satırın içinde (altında) açılır, tekrar tıklanınca kapanır
+    await user.click(screen.getByRole('button', { name: /^Görevler/ }));
+    expect(screen.queryByRole('region', { name: 'Görev ayrıntıları' })).not.toBeInTheDocument();
+
+    const taskBtn = screen.getByRole('button', { name: 'Birinci Görev' });
+    await user.click(taskBtn);
+    const taskRowItem = taskBtn.closest('li') as HTMLElement;
+    expect(within(taskRowItem).getByRole('region', { name: 'Görev ayrıntıları' })).toBeInTheDocument();
+
+    await user.click(taskBtn);
+    expect(screen.queryByRole('region', { name: 'Görev ayrıntıları' })).not.toBeInTheDocument();
+
+    // Notlar ekranında tıklanan notun altında açılır ve başlığa tekrar tıklanınca kapanır
+    await user.click(screen.getByRole('button', { name: /^Notlar/ }));
+    const firstNoteBtn = screen.getByRole('button', { name: /Birinci Not/ });
+    const secondNoteBtn = screen.getByRole('button', { name: /İkinci Not/ });
+    const firstNoteArticle = firstNoteBtn.closest('article') as HTMLElement;
+    const secondNoteArticle = secondNoteBtn.closest('article') as HTMLElement;
+
+    // İlk açılışta en güncel not (İkinci Not) açık başlar; Birinci Not'a tıklayınca onun altında genişler
+    expect(within(secondNoteArticle).getByRole('region', { name: 'Not düzenleyici' })).toBeInTheDocument();
+    await user.click(firstNoteBtn);
+    expect(within(firstNoteArticle).getByRole('region', { name: 'Not düzenleyici' })).toBeInTheDocument();
+    expect(within(secondNoteArticle).queryByRole('region', { name: 'Not düzenleyici' })).not.toBeInTheDocument();
+
+    await user.click(firstNoteBtn);
+    expect(screen.queryByRole('region', { name: 'Not düzenleyici' })).not.toBeInTheDocument();
+  });
+
+  it('varsayılan BUILTIN_PLUGINS yalnızca iki gerçek eklentiyi temiz biçimde listeler', async () => {
+    const user = userEvent.setup();
+    const adapter = new MemoryStorageAdapter();
+    const store = new WorkspaceStore(adapter, { seedOnEmpty: false });
+    const registry = new PluginRegistry();
+    for (const plugin of BUILTIN_PLUGINS) {
+      registry.registerSafely(plugin);
+    }
+    const pluginManager = new PluginManager(registry, store, adapter);
+    pluginManager.initialize();
+    render(<App store={store} pluginManager={pluginManager} />);
+
+    await user.click(screen.getByRole('button', { name: /^Eklentiler/ }));
+    expect(BUILTIN_PLUGINS).toHaveLength(2);
+    expect(screen.getByText('Etiketler')).toBeInTheDocument();
+    expect(screen.getByText('Öncelik ve Son Tarih')).toBeInTheDocument();
+    expect(screen.queryByText(/Eski Arşiv Biçimi/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/yuvalar:/)).not.toBeInTheDocument();
   });
 });

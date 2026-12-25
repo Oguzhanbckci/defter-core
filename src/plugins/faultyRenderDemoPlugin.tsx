@@ -17,7 +17,9 @@ export const faultyRenderDemoPlugin: DefterPlugin = {
     apiVersion: SUPPORTED_PLUGIN_API_VERSION,
     description:
       'Etkinleştirildiğinde Bugün ekranındaki today.aside yuvasında bilerek React render hatası fırlatır; SlotErrorBoundary yalıtımını canlı gösterir.',
-    ink: '#7A5A00',
+    ink: '#8F6500',
+    inkText: '#FFFFFF',
+    inkAccent: '#8F6500',
     slots: ['today.aside'],
     defaultEnabled: false,
   },

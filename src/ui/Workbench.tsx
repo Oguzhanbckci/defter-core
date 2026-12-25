@@ -13,6 +13,7 @@ import {
   formatFullTodayTr,
   formatShortDateTr,
   matchesQueryTr,
+  type TaskItem,
   type TaskStatusFilter,
   type WorkspaceItem,
 } from '../core';
@@ -21,10 +22,10 @@ import { SlotFrame } from './SlotFrame';
 import {
   AlertIcon,
   CheckIcon,
+  ChevronDownIcon,
   CloseIcon,
   LayeredNotebookMark,
   LayersIcon,
-  MenuIcon,
   PlusIcon,
   SearchIcon,
   TrashIcon,
@@ -129,20 +130,21 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
   const [statusFilter, setStatusFilter] = useState<TaskStatusFilter>('all');
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [todayExpandedTaskId, setTodayExpandedTaskId] = useState<string | null>(null);
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
-  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [noteCollapsedByUser, setNoteCollapsedByUser] = useState(false);
   const [showSlots, setShowSlots] = useState(false);
   const [uiError, setUiError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const quickAddRef = useRef<HTMLInputElement | null>(null);
 
   const activeError =
     uiError ?? storeSnapshot.lastError?.message ?? pluginSnapshot.lastError ?? null;
 
   useEffect(() => {
     function onGlobalKeyDown(event: KeyboardEvent) {
-      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) {
+      if (event.ctrlKey || event.metaKey || event.altKey) {
         return;
       }
       const target = event.target as HTMLElement | null;
@@ -155,12 +157,20 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
       ) {
         return;
       }
-      event.preventDefault();
-      searchInputRef.current?.focus();
+      if (event.key === '/') {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (event.key === 'n' || event.key === 'N') {
+        event.preventDefault();
+        if (view !== 'today' && view !== 'tasks') {
+          setView('tasks');
+        }
+        window.setTimeout(() => quickAddRef.current?.focus(), 0);
+      }
     }
     window.addEventListener('keydown', onGlobalKeyDown);
     return () => window.removeEventListener('keydown', onGlobalKeyDown);
-  }, []);
+  }, [view]);
 
   useEffect(() => {
     if (!notice) {
@@ -195,15 +205,13 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
   const enabledPluginCount = pluginManager.getEnabledCount();
 
   const selectedTask = selectedTaskId
-    ? filteredTasks.find((t) => t.id === selectedTaskId) ??
-      allTasks.find((t) => t.id === selectedTaskId) ??
-      null
+    ? filteredTasks.find((t) => t.id === selectedTaskId) ?? null
     : null;
-  const effectiveSelectedNote = selectedNoteId
-    ? filteredNotes.find((n) => n.id === selectedNoteId) ??
-      allNotes.find((n) => n.id === selectedNoteId) ??
-      null
-    : filteredNotes[0] ?? null;
+  const effectiveSelectedNote = noteCollapsedByUser
+    ? null
+    : selectedNoteId
+      ? filteredNotes.find((n) => n.id === selectedNoteId) ?? filteredNotes[0] ?? null
+      : filteredNotes[0] ?? null;
 
   function dismissError() {
     setUiError(null);
@@ -224,8 +232,6 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
 
   function handleNavigate(nextView: NavView) {
     setView(nextView);
-    setSidebarOpen(false);
-    setMobileDetailOpen(false);
   }
 
   function handleTogglePlugin(pluginId: string, pluginName: string) {
@@ -262,6 +268,9 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
   function handleToggleTask(id: string) {
     try {
       const updated = store.toggleTask(id);
+      if (updated.completed && todayExpandedTaskId === id) {
+        setTodayExpandedTaskId(null);
+      }
       setUiError(null);
       showNotice(updated.completed ? 'Görev tamamlandı.' : 'Görev yeniden açıldı.');
     } catch (err) {
@@ -292,8 +301,12 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
   function handleDeleteTask(id: string) {
     try {
       store.deleteTask(id);
-      setSelectedTaskId(null);
-      setMobileDetailOpen(false);
+      if (selectedTaskId === id) {
+        setSelectedTaskId(null);
+      }
+      if (todayExpandedTaskId === id) {
+        setTodayExpandedTaskId(null);
+      }
       setUiError(null);
       showNotice('Görev silindi.');
     } catch (err) {
@@ -304,9 +317,9 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
   function handleCreateNote() {
     try {
       const created = store.createNote({ title: 'Adsız not', content: '' });
+      setNoteCollapsedByUser(false);
       setSelectedNoteId(created.id);
       setView('notes');
-      setMobileDetailOpen(true);
       setUiError(null);
       showNotice('Yeni not oluşturuldu.');
     } catch (err) {
@@ -338,7 +351,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
     try {
       store.deleteNote(id);
       setSelectedNoteId(null);
-      setMobileDetailOpen(false);
+      setNoteCollapsedByUser(false);
       setUiError(null);
       showNotice('Not silindi.');
     } catch (err) {
@@ -346,171 +359,226 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
     }
   }
 
-  function openTaskInPane(id: string) {
+  function openTaskInView(id: string) {
     setSelectedTaskId(id);
     setView('tasks');
-    setMobileDetailOpen(true);
   }
 
-  function openNoteInPane(id: string) {
+  function handleSelectTaskFromToday(id: string) {
+    if (todayActiveTasks.some((t) => t.id === id)) {
+      setTodayExpandedTaskId((prev) => (prev === id ? null : id));
+      setSelectedTaskId(id);
+    } else {
+      openTaskInView(id);
+    }
+  }
+
+  function openNoteInView(id: string) {
+    setNoteCollapsedByUser(false);
     setSelectedNoteId(id);
     setView('notes');
-    setMobileDetailOpen(true);
+  }
+
+  function toggleNoteInline(id: string) {
+    if (effectiveSelectedNote?.id === id) {
+      setNoteCollapsedByUser(true);
+      setSelectedNoteId(null);
+    } else {
+      setNoteCollapsedByUser(false);
+      setSelectedNoteId(id);
+    }
+  }
+
+  function renderInlineTaskDetail(
+    task: TaskItem,
+    viewScope: 'today' | 'tasks',
+    onCollapse: () => void,
+  ) {
+    return (
+      <div
+        role="region"
+        aria-label="Görev ayrıntıları"
+        className={styles.inlineDetailPanel}
+      >
+        <div className={styles.detailTopRow}>
+          <span className={styles.detailKindLabel}>Görev ayrıntısı</span>
+          <div className={styles.detailTopActions}>
+            <button
+              type="button"
+              className={styles.secondaryBtn}
+              onClick={() => handleToggleTask(task.id)}
+            >
+              {task.completed ? 'Tamamlandı' : 'Devam ediyor'}
+            </button>
+            <button
+              type="button"
+              className={styles.textLinkBtn}
+              onClick={onCollapse}
+            >
+              Ayrıntıyı gizle
+            </button>
+          </div>
+        </div>
+
+        <label htmlFor="task-detail-title" className={styles.fieldLabel}>
+          Başlık
+        </label>
+        <EditableTitleInput
+          id="task-detail-title"
+          itemId={task.id}
+          committedTitle={task.title}
+          onCommit={handleTaskTitleChange}
+          className={styles.detailTitleInput}
+        />
+
+        <label htmlFor="task-detail-notes" className={styles.fieldLabel}>
+          Görev notları
+        </label>
+        <textarea
+          id="task-detail-notes"
+          value={task.notes}
+          onChange={(event) => handleTaskNotesChange(task.id, event.target.value)}
+          placeholder="Görev ayrıntıları veya alt notlar..."
+          className={styles.detailNotesArea}
+        />
+
+        <SlotFrame
+          name="editor.fields"
+          showSlots={showSlots}
+          onRenderError={handlePluginRenderError}
+          result={pluginManager.renderSlot('editor.fields', {
+            task,
+            targetItem: task,
+            view: viewScope,
+          })}
+        />
+
+        <div className={styles.detailFooterRow}>
+          <div className={styles.detailMetaInline}>
+            <span>Oluşturulma: {formatShortDateTr(task.createdAt)}</span>
+            <span aria-hidden="true">·</span>
+            <span>Son güncelleme: {formatShortDateTr(task.updatedAt)}</span>
+          </div>
+          <button
+            type="button"
+            className={styles.dangerBtn}
+            onClick={() => handleDeleteTask(task.id)}
+          >
+            <TrashIcon />
+            <span>Görevi sil</span>
+          </button>
+        </div>
+      </div>
+    );
   }
 
   const pendingCount = allTasks.filter((t) => !t.completed).length;
 
   return (
     <div className={styles.appShell}>
-      {sidebarOpen && (
-        <button
-          type="button"
-          className={styles.sidebarBackdrop}
-          aria-label="Menüyü kapat"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-
-      <aside
-        className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ''}`}
-        aria-label="Ana gezinme"
-      >
-        <div className={styles.brandRow}>
+      <header className={styles.topNav}>
+        <div className={styles.topNavInner}>
           <button
             type="button"
             className={styles.brandButton}
             onClick={() => handleNavigate('today')}
           >
-            <LayeredNotebookMark />
+            <LayeredNotebookMark className={styles.brandIcon} />
             <span className={styles.brandName}>DefterCore</span>
           </button>
-          <button
-            type="button"
-            className={styles.drawerCloseBtn}
-            aria-label="Gezinme menüsünü kapat"
-            onClick={() => setSidebarOpen(false)}
-          >
-            <CloseIcon />
-          </button>
-        </div>
 
-        <div className={styles.searchWrap}>
-          <SearchIcon className={styles.searchIcon} />
-          <input
-            ref={searchInputRef}
-            type="search"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Görev ve not ara..."
-            aria-label="Görev ve notlarda ara"
-            title="Aramaya odaklan (/)"
-            className={styles.searchInput}
-          />
-          {searchQuery ? (
+          <nav className={styles.navList} aria-label="Ana gezinme">
             <button
               type="button"
-              className={styles.searchClear}
-              aria-label="Aramayı temizle"
-              onClick={() => setSearchQuery('')}
+              className={`${styles.navItem} ${view === 'today' ? styles.navItemActive : ''}`}
+              aria-current={view === 'today' ? 'page' : undefined}
+              onClick={() => handleNavigate('today')}
             >
-              <CloseIcon />
+              <span>Bugün</span>
+              <span className={styles.navCount}>{pendingCount}</span>
             </button>
-          ) : (
-            <kbd className={styles.searchKbdHint} aria-hidden="true">
-              /
-            </kbd>
-          )}
-        </div>
+            <button
+              type="button"
+              className={`${styles.navItem} ${view === 'tasks' ? styles.navItemActive : ''}`}
+              aria-current={view === 'tasks' ? 'page' : undefined}
+              onClick={() => handleNavigate('tasks')}
+            >
+              <span>Görevler</span>
+              <span className={styles.navCount}>{allTasks.length}</span>
+            </button>
+            <button
+              type="button"
+              className={`${styles.navItem} ${view === 'notes' ? styles.navItemActive : ''}`}
+              aria-current={view === 'notes' ? 'page' : undefined}
+              onClick={() => handleNavigate('notes')}
+            >
+              <span>Notlar</span>
+              <span className={styles.navCount}>{allNotes.length}</span>
+            </button>
+            <button
+              type="button"
+              className={`${styles.navItem} ${view === 'plugins' ? styles.navItemActive : ''}`}
+              aria-current={view === 'plugins' ? 'page' : undefined}
+              onClick={() => handleNavigate('plugins')}
+            >
+              <span>Eklentiler</span>
+              <span className={styles.navCount}>{enabledPluginCount}</span>
+            </button>
+          </nav>
 
-        <nav className={styles.navList}>
-          <button
-            type="button"
-            className={`${styles.navItem} ${view === 'today' ? styles.navItemActive : ''}`}
-            aria-current={view === 'today' ? 'page' : undefined}
-            onClick={() => handleNavigate('today')}
-          >
-            <span>Bugün</span>
-            <span className={styles.navCount}>{pendingCount}</span>
-          </button>
-          <button
-            type="button"
-            className={`${styles.navItem} ${view === 'tasks' ? styles.navItemActive : ''}`}
-            aria-current={view === 'tasks' ? 'page' : undefined}
-            onClick={() => handleNavigate('tasks')}
-          >
-            <span>Görevler</span>
-            <span className={styles.navCount}>{allTasks.length}</span>
-          </button>
-          <button
-            type="button"
-            className={`${styles.navItem} ${view === 'notes' ? styles.navItemActive : ''}`}
-            aria-current={view === 'notes' ? 'page' : undefined}
-            onClick={() => handleNavigate('notes')}
-          >
-            <span>Notlar</span>
-            <span className={styles.navCount}>{allNotes.length}</span>
-          </button>
-          <button
-            type="button"
-            className={`${styles.navItem} ${view === 'plugins' ? styles.navItemActive : ''}`}
-            aria-current={view === 'plugins' ? 'page' : undefined}
-            onClick={() => handleNavigate('plugins')}
-          >
-            <span>Eklentiler</span>
-            <span className={styles.navCount}>{enabledPluginCount}</span>
-          </button>
-        </nav>
-
-        <div className={styles.sidebarFoot}>
-          <div>Çekirdek v0.2.0</div>
-          <div>Sözleşme API v1.0.0</div>
-          <div>Kısayol: / arama</div>
+          <div className={styles.searchWrap}>
+            <SearchIcon className={styles.searchIcon} />
+            <input
+              ref={searchInputRef}
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Görev ve not ara..."
+              aria-label="Görev ve notlarda ara"
+              title="Aramaya odaklan (/)"
+              className={styles.searchInput}
+            />
+            {searchQuery ? (
+              <button
+                type="button"
+                className={styles.searchClear}
+                aria-label="Aramayı temizle"
+                onClick={() => setSearchQuery('')}
+              >
+                <CloseIcon />
+              </button>
+            ) : (
+              <kbd className={styles.searchKbdHint} aria-hidden="true">
+                /
+              </kbd>
+            )}
+          </div>
         </div>
-      </aside>
+      </header>
 
       <main className={styles.mainArea}>
-        <header className={styles.mobileHeader}>
-          <button
-            type="button"
-            className={styles.mobileMenuBtn}
-            aria-label="Menüyü aç"
-            onClick={() => setSidebarOpen(true)}
-          >
-            <MenuIcon />
-          </button>
-          <span className={styles.mobileBrand}>
-            <LayeredNotebookMark />
-            <span>DefterCore</span>
-          </span>
-          <button
-            type="button"
-            className={styles.secondaryBtn}
-            onClick={handleCreateNote}
-            aria-label="Yeni not oluştur"
-          >
-            <PlusIcon />
-            <span>Not</span>
-          </button>
-        </header>
-
         {activeError && (
           <div className={styles.errorBanner} role="alert">
-            <span className={styles.errorTextWrap}>
-              <AlertIcon />
-              <span>{activeError}</span>
-            </span>
-            <button type="button" className={styles.errorDismiss} onClick={dismissError}>
-              Kapat
-            </button>
+            <div className={styles.bannerInner}>
+              <span className={styles.errorTextWrap}>
+                <AlertIcon />
+                <span>{activeError}</span>
+              </span>
+              <button type="button" className={styles.errorDismiss} onClick={dismissError}>
+                Kapat
+              </button>
+            </div>
           </div>
         )}
 
         {notice && !activeError && (
           <div className={styles.statusNotice} role="status">
-            <span>{notice}</span>
-            <button type="button" className={styles.textLinkBtn} onClick={() => setNotice(null)}>
-              Kapat
-            </button>
+            <div className={styles.bannerInner}>
+              <span>{notice}</span>
+              <button type="button" className={styles.textLinkBtn} onClick={() => setNotice(null)}>
+                Kapat
+              </button>
+            </div>
           </div>
         )}
 
@@ -530,6 +598,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
 
               <form className={styles.quickAddForm} onSubmit={handleCreateTask} noValidate>
                 <input
+                  ref={quickAddRef}
                   type="text"
                   value={newTaskTitle}
                   onChange={(event) => setNewTaskTitle(event.target.value)}
@@ -551,61 +620,88 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                     <span className={styles.sectionCount}>{todayActiveTasks.length}</span>
                   </div>
 
-                  {todayActiveTasks.length === 0 ? (
-                    <p className={styles.emptyLine}>
-                      {searchQuery
-                        ? 'Aramayla eşleşen açık görev bulunamadı.'
-                        : 'Bugün için bekleyen görev kalmadı.'}
-                    </p>
-                  ) : (
-                    <ul className={styles.ruledList}>
-                      {todayActiveTasks.map((task) => (
-                        <li key={task.id} className={styles.taskRow}>
-                          <SlotFrame
-                            name="task.margin"
-                            showSlots={showSlots}
-                            inline
-                            onRenderError={handlePluginRenderError}
-                            result={pluginManager.renderSlot('task.margin', {
-                              task,
-                              targetItem: task,
-                              view: 'today',
-                              onSelectTask: openTaskInPane,
-                            })}
-                          />
-                          <button
-                            type="button"
-                            role="checkbox"
-                            aria-checked={task.completed}
-                            aria-label={`${task.title} görevini tamamlandı olarak işaretle`}
-                            className={`${styles.checkBox} ${task.completed ? styles.checkBoxChecked : ''}`}
-                            onClick={() => handleToggleTask(task.id)}
-                          >
-                            {task.completed && <CheckIcon />}
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.taskTitleBtn}
-                            onClick={() => openTaskInPane(task.id)}
-                          >
-                            {task.title}
-                          </button>
-                          <SlotFrame
-                            name="task.meta"
-                            showSlots={showSlots}
-                            inline
-                            onRenderError={handlePluginRenderError}
-                            result={pluginManager.renderSlot('task.meta', {
-                              task,
-                              targetItem: task,
-                              view: 'today',
-                              onSelectTask: openTaskInPane,
-                            })}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  <div className={styles.sheetCard}>
+                    {todayActiveTasks.length === 0 ? (
+                      <p className={styles.emptyLine}>
+                        {searchQuery
+                          ? 'Aramayla eşleşen açık görev bulunamadı.'
+                          : 'Bugün için bekleyen görev kalmadı.'}
+                      </p>
+                    ) : (
+                      <ul className={styles.ruledList}>
+                        {todayActiveTasks.map((task) => {
+                          const isExpanded = todayExpandedTaskId === task.id;
+                          return (
+                            <li
+                              key={task.id}
+                              className={`${styles.taskItem} ${isExpanded ? styles.taskItemExpanded : ''}`}
+                            >
+                              <div
+                                className={`${styles.taskRow} ${isExpanded ? styles.taskRowSelected : ''}`}
+                              >
+                                <SlotFrame
+                                  name="task.margin"
+                                  showSlots={showSlots}
+                                  inline
+                                  onRenderError={handlePluginRenderError}
+                                  result={pluginManager.renderSlot('task.margin', {
+                                    task,
+                                    targetItem: task,
+                                    view: 'today',
+                                    onSelectTask: handleSelectTaskFromToday,
+                                  })}
+                                />
+                                <button
+                                  type="button"
+                                  role="checkbox"
+                                  aria-checked={task.completed}
+                                  aria-label={`${task.title} görevini tamamlandı olarak işaretle`}
+                                  className={`${styles.checkBox} ${task.completed ? styles.checkBoxChecked : ''}`}
+                                  onClick={() => handleToggleTask(task.id)}
+                                >
+                                  {task.completed && <CheckIcon />}
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-expanded={isExpanded}
+                                  className={styles.taskTitleBtn}
+                                  onClick={() => handleSelectTaskFromToday(task.id)}
+                                >
+                                  {task.title}
+                                </button>
+                                <SlotFrame
+                                  name="task.meta"
+                                  showSlots={showSlots}
+                                  inline
+                                  onRenderError={handlePluginRenderError}
+                                  result={pluginManager.renderSlot('task.meta', {
+                                    task,
+                                    targetItem: task,
+                                    view: 'today',
+                                    onSelectTask: handleSelectTaskFromToday,
+                                  })}
+                                />
+                                <span
+                                  className={styles.rowChevronWrap}
+                                  aria-hidden="true"
+                                  onClick={() => handleSelectTaskFromToday(task.id)}
+                                >
+                                  <ChevronDownIcon
+                                    className={`${styles.rowChevronIcon} ${isExpanded ? styles.rowChevronOpen : ''}`}
+                                  />
+                                </span>
+                              </div>
+
+                              {isExpanded &&
+                                renderInlineTaskDetail(task, 'today', () =>
+                                  setTodayExpandedTaskId(null),
+                                )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
                 </section>
 
                 <section aria-labelledby="today-notes-heading">
@@ -616,44 +712,48 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                     <span className={styles.sectionCount}>{todayNotes.length}</span>
                   </div>
 
-                  {todayNotes.length === 0 ? (
-                    <p className={styles.emptyLine}>
-                      {searchQuery
-                        ? 'Aramayla eşleşen not bulunamadı.'
-                        : 'Henüz not eklenmedi. Yeni not düğmesiyle başlayın.'}
-                    </p>
-                  ) : (
-                    <div>
-                      {todayNotes.slice(0, 4).map((note) => (
-                        <button
-                          key={note.id}
-                          type="button"
-                          className={styles.notePreviewRow}
-                          onClick={() => openNoteInPane(note.id)}
-                        >
-                          <span className={styles.notePreviewTitle}>{note.title}</span>
-                          <span className={styles.notePreviewExcerpt}>
-                            {note.content.replace(/\n+/g, ' ').slice(0, 96) || 'Boş not'}
-                          </span>
-                          <span className={styles.notePreviewDate}>
-                            {formatShortDateTr(note.updatedAt)}
-                          </span>
-                          <SlotFrame
-                            name="note.meta"
-                            showSlots={showSlots}
-                            inline
-                            onRenderError={handlePluginRenderError}
-                            result={pluginManager.renderSlot('note.meta', {
-                              note,
-                              targetItem: note,
-                              view: 'today',
-                              onSelectNote: openNoteInPane,
-                            })}
-                          />
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                  <div className={styles.sheetCard}>
+                    {todayNotes.length === 0 ? (
+                      <p className={styles.emptyLine}>
+                        {searchQuery
+                          ? 'Aramayla eşleşen not bulunamadı.'
+                          : 'Henüz not eklenmedi. Yeni not düğmesiyle başlayın.'}
+                      </p>
+                    ) : (
+                      <div>
+                        {todayNotes.slice(0, 4).map((note) => (
+                          <button
+                            key={note.id}
+                            type="button"
+                            className={styles.notePreviewRow}
+                            onClick={() => openNoteInView(note.id)}
+                          >
+                            <span className={styles.notePreviewTitle}>{note.title}</span>
+                            <span className={styles.notePreviewExcerpt}>
+                              {note.content.replace(/\n+/g, ' ').slice(0, 96) || 'Boş not'}
+                            </span>
+                            <span className={styles.notePreviewFoot}>
+                              <span className={styles.notePreviewDate}>
+                                {formatShortDateTr(note.updatedAt)}
+                              </span>
+                              <SlotFrame
+                                name="note.meta"
+                                showSlots={showSlots}
+                                inline
+                                onRenderError={handlePluginRenderError}
+                                result={pluginManager.renderSlot('note.meta', {
+                                  note,
+                                  targetItem: note,
+                                  view: 'today',
+                                  onSelectNote: openNoteInView,
+                                })}
+                              />
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
 
                   <SlotFrame
                     name="today.aside"
@@ -661,8 +761,8 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                     onRenderError={handlePluginRenderError}
                     result={pluginManager.renderSlot('today.aside', {
                       view: 'today',
-                      onSelectTask: openTaskInPane,
-                      onSelectNote: openNoteInPane,
+                      onSelectTask: handleSelectTaskFromToday,
+                      onSelectNote: openNoteInView,
                     })}
                   />
                 </section>
@@ -672,15 +772,19 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
         )}
 
         {view === 'tasks' && (
-          <div className={styles.splitPane}>
-            <section className={styles.listPane} aria-label="Görev listesi">
+          <div className={styles.viewScroll}>
+            <section className={styles.workspaceInner} aria-label="Görev listesi">
               <header className={styles.pageHeader}>
-                <h1 className={styles.pageTitle}>Görevler</h1>
+                <div>
+                  <p className={styles.dateLine}>Görev üzerine tıklayarak altında ayrıntılarını açın</p>
+                  <h1 className={styles.pageTitle}>Görevler</h1>
+                </div>
                 <span className={styles.sectionCount}>{filteredTasks.length} kayıt</span>
               </header>
 
               <form className={styles.quickAddForm} onSubmit={handleCreateTask} noValidate>
                 <input
+                  ref={quickAddRef}
                   type="text"
                   value={newTaskTitle}
                   onChange={(event) => setNewTaskTitle(event.target.value)}
@@ -693,195 +797,134 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                 </button>
               </form>
 
-              <div className={styles.filterRow} role="group" aria-label="Görev durumu filtresi">
-                {(
-                  [
-                    ['all', 'Tümü'],
-                    ['active', 'Devam eden'],
-                    ['completed', 'Tamamlanan'],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    className={`${styles.filterBtn} ${statusFilter === value ? styles.filterBtnActive : ''}`}
-                    onClick={() => setStatusFilter(value)}
-                  >
-                    {label}
-                  </button>
-                ))}
+              <div className={styles.toolbarPanel}>
+                <div className={styles.filterRow} role="group" aria-label="Görev durumu filtresi">
+                  {(
+                    [
+                      ['all', 'Tümü'],
+                      ['active', 'Devam eden'],
+                      ['completed', 'Tamamlanan'],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={`${styles.filterBtn} ${statusFilter === value ? styles.filterBtnActive : ''}`}
+                      onClick={() => setStatusFilter(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                <SlotFrame
+                  name="list.toolbar"
+                  showSlots={showSlots}
+                  onRenderError={handlePluginRenderError}
+                  result={pluginManager.renderSlot('list.toolbar', {
+                    view: 'tasks',
+                    onSelectTask: openTaskInView,
+                  })}
+                />
               </div>
 
-              <SlotFrame
-                name="list.toolbar"
-                showSlots={showSlots}
-                onRenderError={handlePluginRenderError}
-                result={pluginManager.renderSlot('list.toolbar', {
-                  view: 'tasks',
-                  onSelectTask: openTaskInPane,
-                })}
-              />
-
-              {filteredTasks.length === 0 ? (
-                <p className={styles.emptyLine}>
-                  {allTasks.length === 0
-                    ? "Henüz görev yok. Yukarıya yazıp Enter'a bas."
-                    : 'Seçili filtre veya aramayla eşleşen görev bulunamadı.'}
-                </p>
-              ) : (
-                <ul className={styles.ruledList}>
-                  {filteredTasks.map((task) => {
-                    const isSelected = selectedTask?.id === task.id;
-                    return (
-                      <li
-                        key={task.id}
-                        className={`${styles.taskRow} ${isSelected ? styles.taskRowSelected : ''}`}
-                      >
-                        <SlotFrame
-                          name="task.margin"
-                          showSlots={showSlots}
-                          inline
-                          onRenderError={handlePluginRenderError}
-                          result={pluginManager.renderSlot('task.margin', {
-                            task,
-                            targetItem: task,
-                            view: 'tasks',
-                            onSelectTask: openTaskInPane,
-                          })}
-                        />
-                        <button
-                          type="button"
-                          role="checkbox"
-                          aria-checked={task.completed}
-                          aria-label={`${task.title} görevini tamamlandı olarak işaretle`}
-                          className={`${styles.checkBox} ${task.completed ? styles.checkBoxChecked : ''}`}
-                          onClick={() => handleToggleTask(task.id)}
+              <div className={styles.sheetCard}>
+                {filteredTasks.length === 0 ? (
+                  <p className={styles.emptyLine}>
+                    {allTasks.length === 0
+                      ? "Henüz görev yok. Yukarıya yazıp Enter'a bas."
+                      : 'Seçili filtre veya aramayla eşleşen görev bulunamadı.'}
+                  </p>
+                ) : (
+                  <ul className={styles.ruledList}>
+                    {filteredTasks.map((task) => {
+                      const isSelected = selectedTask?.id === task.id;
+                      return (
+                        <li
+                          key={task.id}
+                          className={`${styles.taskItem} ${isSelected ? styles.taskItemExpanded : ''}`}
                         >
-                          {task.completed && <CheckIcon />}
-                        </button>
-                        <button
-                          type="button"
-                          className={`${styles.taskTitleBtn} ${task.completed ? styles.taskTitleDone : ''}`}
-                          onClick={() => {
-                            setSelectedTaskId(task.id);
-                            setMobileDetailOpen(true);
-                          }}
-                        >
-                          {task.title}
-                        </button>
-                        <SlotFrame
-                          name="task.meta"
-                          showSlots={showSlots}
-                          inline
-                          onRenderError={handlePluginRenderError}
-                          result={pluginManager.renderSlot('task.meta', {
-                            task,
-                            targetItem: task,
-                            view: 'tasks',
-                            onSelectTask: openTaskInPane,
-                          })}
-                        />
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
+                          <div
+                            className={`${styles.taskRow} ${isSelected ? styles.taskRowSelected : ''}`}
+                          >
+                            <SlotFrame
+                              name="task.margin"
+                              showSlots={showSlots}
+                              inline
+                              onRenderError={handlePluginRenderError}
+                              result={pluginManager.renderSlot('task.margin', {
+                                task,
+                                targetItem: task,
+                                view: 'tasks',
+                                onSelectTask: openTaskInView,
+                              })}
+                            />
+                            <button
+                              type="button"
+                              role="checkbox"
+                              aria-checked={task.completed}
+                              aria-label={`${task.title} görevini tamamlandı olarak işaretle`}
+                              className={`${styles.checkBox} ${task.completed ? styles.checkBoxChecked : ''}`}
+                              onClick={() => handleToggleTask(task.id)}
+                            >
+                              {task.completed && <CheckIcon />}
+                            </button>
+                            <button
+                              type="button"
+                              aria-expanded={isSelected}
+                              className={`${styles.taskTitleBtn} ${task.completed ? styles.taskTitleDone : ''}`}
+                              onClick={() => setSelectedTaskId(isSelected ? null : task.id)}
+                            >
+                              {task.title}
+                            </button>
+                            <SlotFrame
+                              name="task.meta"
+                              showSlots={showSlots}
+                              inline
+                              onRenderError={handlePluginRenderError}
+                              result={pluginManager.renderSlot('task.meta', {
+                                task,
+                                targetItem: task,
+                                view: 'tasks',
+                                onSelectTask: openTaskInView,
+                              })}
+                            />
+                            <span
+                              className={styles.rowChevronWrap}
+                              aria-hidden="true"
+                              onClick={() => setSelectedTaskId(isSelected ? null : task.id)}
+                            >
+                              <ChevronDownIcon
+                                className={`${styles.rowChevronIcon} ${isSelected ? styles.rowChevronOpen : ''}`}
+                              />
+                            </span>
+                          </div>
 
-            <section
-              className={`${styles.detailPane} ${mobileDetailOpen && selectedTask ? styles.mobileDetailOpen : ''}`}
-              aria-label="Görev ayrıntıları"
-            >
-              <button
-                type="button"
-                className={`${styles.secondaryBtn} ${styles.mobileBackBtn}`}
-                onClick={() => setMobileDetailOpen(false)}
-              >
-                ← Görev listesine dön
-              </button>
-
-              {selectedTask ? (
-                <>
-                  <div className={styles.detailTopRow}>
-                    <span className={styles.detailKindLabel}>Görev ayrıntısı</span>
-                    <button
-                      type="button"
-                      className={styles.secondaryBtn}
-                      onClick={() => handleToggleTask(selectedTask.id)}
-                    >
-                      {selectedTask.completed ? 'Tamamlandı' : 'Devam ediyor'}
-                    </button>
-                  </div>
-
-                  <label htmlFor="task-detail-title" className={styles.fieldLabel}>
-                    Başlık
-                  </label>
-                  <EditableTitleInput
-                    id="task-detail-title"
-                    itemId={selectedTask.id}
-                    committedTitle={selectedTask.title}
-                    onCommit={handleTaskTitleChange}
-                    className={styles.detailTitleInput}
-                  />
-
-                  <label htmlFor="task-detail-notes" className={styles.fieldLabel}>
-                    Görev notları
-                  </label>
-                  <textarea
-                    id="task-detail-notes"
-                    value={selectedTask.notes}
-                    onChange={(event) => handleTaskNotesChange(selectedTask.id, event.target.value)}
-                    placeholder="Görev ayrıntıları veya alt notlar..."
-                    className={styles.detailNotesArea}
-                  />
-
-                  <SlotFrame
-                    name="editor.fields"
-                    showSlots={showSlots}
-                    onRenderError={handlePluginRenderError}
-                    result={pluginManager.renderSlot('editor.fields', {
-                      task: selectedTask,
-                      targetItem: selectedTask,
-                      view: 'tasks',
+                          {isSelected &&
+                            renderInlineTaskDetail(task, 'tasks', () => setSelectedTaskId(null))}
+                        </li>
+                      );
                     })}
-                  />
-
-                  <div className={styles.detailMetaBlock}>
-                    <span>Oluşturulma: {formatShortDateTr(selectedTask.createdAt)}</span>
-                    <span>Son güncelleme: {formatShortDateTr(selectedTask.updatedAt)}</span>
-                  </div>
-
-                  <div className={styles.detailActions}>
-                    <span />
-                    <button
-                      type="button"
-                      className={styles.dangerBtn}
-                      onClick={() => handleDeleteTask(selectedTask.id)}
-                    >
-                      <TrashIcon />
-                      <span>Görevi sil</span>
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <p className={styles.detailPlaceholder}>
-                  Düzenlemek veya ayrıntılarını görmek için soldaki listeden bir görev seçin.
-                </p>
-              )}
+                  </ul>
+                )}
+              </div>
             </section>
           </div>
         )}
 
         {view === 'notes' && (
-          <div className={styles.notesSplit}>
-            <section className={styles.notesIndex} aria-label="Not dizini">
-              <div className={styles.notesIndexTop}>
-                <h1 className={styles.sectionTitle}>Notlar</h1>
+          <div className={styles.viewScroll}>
+            <section className={styles.workspaceInner} aria-label="Not dizini">
+              <header className={styles.pageHeader}>
+                <div>
+                  <p className={styles.dateLine}>Not başlığına tıklayarak altında düzenleyiciyi açın</p>
+                  <h1 className={styles.pageTitle}>Notlar</h1>
+                </div>
                 <button type="button" className={styles.secondaryBtn} onClick={handleCreateNote}>
                   <PlusIcon />
                   <span>Yeni not</span>
                 </button>
-              </div>
+              </header>
 
               <div className={styles.notesToolbarWrap}>
                 <SlotFrame
@@ -890,144 +933,160 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                   onRenderError={handlePluginRenderError}
                   result={pluginManager.renderSlot('list.toolbar', {
                     view: 'notes',
-                    onSelectNote: openNoteInPane,
+                    onSelectNote: openNoteInView,
                   })}
                 />
               </div>
 
-              {filteredNotes.length === 0 ? (
-                <p className={styles.emptyLine}>
-                  {allNotes.length === 0
-                    ? 'Henüz not oluşturulmadı.'
-                    : 'Seçili filtre veya aramayla eşleşen not bulunamadı.'}
-                </p>
-              ) : (
-                <div>
-                  {filteredNotes.map((note) => {
-                    const isSelected = effectiveSelectedNote?.id === note.id;
-                    return (
-                      <button
-                        key={note.id}
-                        type="button"
-                        className={`${styles.notePreviewRow} ${isSelected ? styles.notePreviewRowSelected : ''}`}
-                        onClick={() => {
-                          setSelectedNoteId(note.id);
-                          setMobileDetailOpen(true);
-                        }}
-                      >
-                        <span className={styles.notePreviewTitle}>{note.title}</span>
-                        <span className={styles.notePreviewExcerpt}>
-                          {note.content.replace(/\n+/g, ' ').slice(0, 80) || 'Boş not'}
-                        </span>
-                        <span className={styles.notePreviewDate}>
-                          {formatShortDateTr(note.updatedAt)}
-                        </span>
-                        <SlotFrame
-                          name="note.meta"
-                          showSlots={showSlots}
-                          inline
-                          onRenderError={handlePluginRenderError}
-                          result={pluginManager.renderSlot('note.meta', {
-                            note,
-                            targetItem: note,
-                            view: 'notes',
-                            onSelectNote: openNoteInPane,
-                          })}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
+              <div className={styles.sheetCard}>
+                {filteredNotes.length === 0 ? (
+                  <p className={styles.emptyLine}>
+                    {allNotes.length === 0
+                      ? 'Henüz not oluşturulmadı.'
+                      : 'Seçili filtre veya aramayla eşleşen not bulunamadı.'}
+                  </p>
+                ) : (
+                  <div>
+                    {filteredNotes.map((note) => {
+                      const isSelected = effectiveSelectedNote?.id === note.id;
+                      return (
+                        <article
+                          key={note.id}
+                          className={`${styles.noteItem} ${isSelected ? styles.noteItemExpanded : ''}`}
+                        >
+                          <button
+                            type="button"
+                            aria-expanded={isSelected}
+                            className={`${styles.noteHeaderBtn} ${isSelected ? styles.noteHeaderBtnSelected : ''}`}
+                            onClick={() => toggleNoteInline(note.id)}
+                          >
+                            <span className={styles.noteHeaderMain}>
+                              <span className={styles.notePreviewTitle}>{note.title}</span>
+                              {!isSelected && (
+                                <span className={styles.notePreviewExcerpt}>
+                                  {note.content.replace(/\n+/g, ' ').slice(0, 120) || 'Boş not'}
+                                </span>
+                              )}
+                            </span>
+                            <span className={styles.noteHeaderMeta}>
+                              <SlotFrame
+                                name="note.meta"
+                                showSlots={showSlots}
+                                inline
+                                onRenderError={handlePluginRenderError}
+                                result={pluginManager.renderSlot('note.meta', {
+                                  note,
+                                  targetItem: note,
+                                  view: 'notes',
+                                  onSelectNote: openNoteInView,
+                                })}
+                              />
+                              <span className={styles.notePreviewDate}>
+                                {formatShortDateTr(note.updatedAt)}
+                              </span>
+                              <ChevronDownIcon
+                                className={`${styles.rowChevronIcon} ${isSelected ? styles.rowChevronOpen : ''}`}
+                              />
+                            </span>
+                          </button>
 
-            <section
-              className={`${styles.noteEditor} ${mobileDetailOpen && effectiveSelectedNote ? styles.mobileDetailOpen : ''}`}
-              aria-label="Not düzenleyici"
-            >
-              <button
-                type="button"
-                className={`${styles.secondaryBtn} ${styles.mobileBackBtn}`}
-                onClick={() => setMobileDetailOpen(false)}
-              >
-                ← Not dizinine dön
-              </button>
+                          {isSelected && (
+                            <div
+                              role="region"
+                              aria-label="Not düzenleyici"
+                              className={styles.inlineNoteEditor}
+                            >
+                              <div className={styles.detailTopRow}>
+                                <span className={styles.detailKindLabel}>Açık not</span>
+                                <button
+                                  type="button"
+                                  className={styles.textLinkBtn}
+                                  onClick={() => {
+                                    setNoteCollapsedByUser(true);
+                                    setSelectedNoteId(null);
+                                  }}
+                                >
+                                  Düzenleyiciyi gizle
+                                </button>
+                              </div>
 
-              {effectiveSelectedNote ? (
-                <div className={styles.noteEditorInner}>
-                  <EditableTitleInput
-                    ariaLabel="Not başlığı"
-                    itemId={effectiveSelectedNote.id}
-                    committedTitle={effectiveSelectedNote.title}
-                    onCommit={handleNoteTitleChange}
-                    className={styles.noteTitleInput}
-                  />
+                              <EditableTitleInput
+                                ariaLabel="Not başlığı"
+                                itemId={note.id}
+                                committedTitle={note.title}
+                                onCommit={handleNoteTitleChange}
+                                className={styles.noteTitleInput}
+                              />
 
-                  <textarea
-                    aria-label="Not metni"
-                    value={effectiveSelectedNote.content}
-                    onChange={(event) =>
-                      handleNoteContentChange(effectiveSelectedNote.id, event.target.value)
-                    }
-                    placeholder="Notunuzu buraya yazın..."
-                    className={styles.noteBodyArea}
-                  />
+                              <textarea
+                                aria-label="Not metni"
+                                value={note.content}
+                                onChange={(event) =>
+                                  handleNoteContentChange(note.id, event.target.value)
+                                }
+                                placeholder="Notunuzu buraya yazın..."
+                                className={styles.noteBodyArea}
+                              />
 
-                  <SlotFrame
-                    name="editor.fields"
-                    showSlots={showSlots}
-                    onRenderError={handlePluginRenderError}
-                    result={pluginManager.renderSlot('editor.fields', {
-                      note: effectiveSelectedNote,
-                      targetItem: effectiveSelectedNote,
-                      view: 'notes',
+                              <SlotFrame
+                                name="editor.fields"
+                                showSlots={showSlots}
+                                onRenderError={handlePluginRenderError}
+                                result={pluginManager.renderSlot('editor.fields', {
+                                  note,
+                                  targetItem: note,
+                                  view: 'notes',
+                                })}
+                              />
+
+                              <footer className={styles.noteFooter}>
+                                <span>
+                                  {note.content.trim().split(/\s+/).filter(Boolean).length} kelime ·{' '}
+                                  {note.content.length} karakter · Son kayıt:{' '}
+                                  {formatShortDateTr(note.updatedAt)}
+                                </span>
+                                <button
+                                  type="button"
+                                  className={styles.dangerBtn}
+                                  onClick={() => handleDeleteNote(note.id)}
+                                >
+                                  <TrashIcon />
+                                  <span>Notu sil</span>
+                                </button>
+                              </footer>
+                            </div>
+                          )}
+                        </article>
+                      );
                     })}
-                  />
-
-                  <footer className={styles.noteFooter}>
-                    <span>
-                      {effectiveSelectedNote.content.length} karakter · Son kayıt:{' '}
-                      {formatShortDateTr(effectiveSelectedNote.updatedAt)}
-                    </span>
-                    <button
-                      type="button"
-                      className={styles.dangerBtn}
-                      onClick={() => handleDeleteNote(effectiveSelectedNote.id)}
-                    >
-                      <TrashIcon />
-                      <span>Notu sil</span>
-                    </button>
-                  </footer>
-                </div>
-              ) : (
-                <p className={styles.detailPlaceholder}>
-                  Okumak veya düzenlemek için bir not seçin ya da yeni not oluşturun.
-                </p>
-              )}
+                  </div>
+                )}
+              </div>
             </section>
           </div>
         )}
 
         {view === 'plugins' && (
           <div className={styles.viewScroll}>
-            <div className={styles.todayInner}>
+            <div className={styles.workspaceInner}>
               <header className={styles.pageHeader}>
                 <div>
-                  <p className={styles.dateLine}>
-                    Sözleşme: PluginContract v1.0.0 · {enabledPluginCount} etkin /{' '}
-                    {compatibleDescriptors.length} uyumlu
-                  </p>
+                  <p className={styles.dateLine}>{enabledPluginCount} etkin eklenti</p>
                   <h1 className={styles.pageTitle}>Eklentiler</h1>
                 </div>
               </header>
 
               {descriptors.length === 0 ? (
-                <p className={styles.emptyLine}>Sisteme kayıtlı eklenti bulunmuyor.</p>
+                <div className={styles.sheetCard}>
+                  <p className={styles.emptyLine}>Sisteme kayıtlı eklenti bulunmuyor.</p>
+                </div>
               ) : (
-                <div>
+                <div className={styles.pluginList}>
                   {descriptors.map((desc) => {
                     const isEnabled = desc.status === 'enabled';
                     const isBroken = desc.status === 'incompatible' || desc.status === 'error';
+                    const accentColor = desc.manifest.inkAccent ?? desc.manifest.ink;
+                    const textOnInk = desc.manifest.inkText ?? '#FFFFFF';
                     const barColor = isEnabled
                       ? desc.manifest.ink
                       : isBroken
@@ -1038,16 +1097,21 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                       <article key={desc.id} className={styles.pluginStrip}>
                         <span
                           className={styles.stripInkBlock}
-                          style={{ backgroundColor: barColor }}
+                          style={{
+                            backgroundColor: barColor,
+                            border:
+                              isEnabled && desc.manifest.inkAccent
+                                ? `1px solid ${accentColor}`
+                                : undefined,
+                          }}
                           aria-hidden="true"
                         />
-                        <div>
-                          <h2 className={styles.stripTitle}>{desc.manifest.name}</h2>
+                        <div className={styles.stripBody}>
+                          <div className={styles.stripTitleRow}>
+                            <h2 className={styles.stripTitle}>{desc.manifest.name}</h2>
+                            <span className={styles.stripVersion}>v{desc.manifest.version}</span>
+                          </div>
                           <p className={styles.stripDesc}>{desc.manifest.description}</p>
-                          <p className={styles.stripMeta}>
-                            {desc.manifest.id} · sürüm {desc.manifest.version} · API{' '}
-                            {desc.manifest.apiVersion} · yuvalar: {desc.manifest.slots.join(', ')}
-                          </p>
 
                           {(isBroken || Boolean(desc.errorMessage)) && desc.errorMessage && (
                             <div className={styles.stripErrorBox} role="alert">
@@ -1064,7 +1128,9 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                                   style={
                                     {
                                       '--plugin-ink': desc.manifest.ink,
-                                      color: desc.manifest.ink,
+                                      '--plugin-ink-text': textOnInk,
+                                      '--plugin-accent': accentColor,
+                                      color: accentColor,
                                     } as CSSProperties
                                   }
                                 >
@@ -1080,7 +1146,9 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                                     style={
                                       {
                                         '--plugin-ink': desc.manifest.ink,
-                                        color: desc.manifest.ink,
+                                        '--plugin-ink-text': textOnInk,
+                                        '--plugin-accent': accentColor,
+                                        color: accentColor,
                                       } as CSSProperties
                                     }
                                   >
@@ -1109,7 +1177,13 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                             aria-label={`${desc.manifest.name} eklentisini ${isEnabled ? 'kapat' : 'aç'}`}
                             className={`${styles.stripSwitchBtn} ${isEnabled ? styles.stripSwitchOn : ''}`}
                             style={
-                              isEnabled ? { backgroundColor: desc.manifest.ink } : undefined
+                              isEnabled
+                                ? {
+                                    backgroundColor: desc.manifest.ink,
+                                    color: textOnInk,
+                                    borderColor: accentColor,
+                                  }
+                                : undefined
                             }
                             onClick={() => handleTogglePlugin(desc.id, desc.manifest.name)}
                           >
@@ -1127,58 +1201,60 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
       </main>
 
       <footer className={styles.layerBar} aria-label="Katman çubuğu">
-        <div className={styles.layerList}>
-          {compatibleDescriptors.length === 0 ? (
-            <span className={styles.coreLayerChip}>
-              <span className={styles.inkSwatch} aria-hidden="true" />
-              <span>Çekirdek katmanı (etkin eklenti: 0)</span>
-            </span>
-          ) : (
-            <>
+        <div className={styles.layerBarInner}>
+          <div className={styles.layerList}>
+            {compatibleDescriptors.length === 0 ? (
               <span className={styles.coreLayerChip}>
                 <span className={styles.inkSwatch} aria-hidden="true" />
-                <span>Çekirdek</span>
+                <span>Çekirdek katmanı (etkin eklenti: 0)</span>
               </span>
-              {compatibleDescriptors.map((desc) => {
-                const isEnabled = desc.status === 'enabled';
-                return (
-                  <button
-                    key={desc.id}
-                    type="button"
-                    aria-pressed={isEnabled}
-                    className={`${styles.layerToggleBtn} ${isEnabled ? styles.layerToggleOn : ''}`}
-                    onClick={() => handleTogglePlugin(desc.id, desc.manifest.name)}
-                  >
-                    <span
-                      className={styles.layerSwatch}
-                      style={
-                        isEnabled
-                          ? {
-                              backgroundColor: desc.manifest.ink,
-                              borderColor: desc.manifest.ink,
-                            }
-                          : undefined
-                      }
-                      aria-hidden="true"
-                    />
-                    <span>
-                      {desc.manifest.name}: {isEnabled ? 'açık' : 'kapalı'}
-                    </span>
-                  </button>
-                );
-              })}
-            </>
-          )}
+            ) : (
+              <>
+                <span className={styles.coreLayerChip}>
+                  <span className={styles.inkSwatch} aria-hidden="true" />
+                  <span>Çekirdek</span>
+                </span>
+                {compatibleDescriptors.map((desc) => {
+                  const isEnabled = desc.status === 'enabled';
+                  return (
+                    <button
+                      key={desc.id}
+                      type="button"
+                      aria-pressed={isEnabled}
+                      className={`${styles.layerToggleBtn} ${isEnabled ? styles.layerToggleOn : ''}`}
+                      onClick={() => handleTogglePlugin(desc.id, desc.manifest.name)}
+                    >
+                      <span
+                        className={styles.layerSwatch}
+                        style={
+                          isEnabled
+                            ? {
+                                backgroundColor: desc.manifest.ink,
+                                borderColor: desc.manifest.inkAccent ?? desc.manifest.ink,
+                              }
+                            : undefined
+                        }
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {desc.manifest.name}: {isEnabled ? 'açık' : 'kapalı'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </>
+            )}
+          </div>
+          <button
+            type="button"
+            aria-pressed={showSlots}
+            className={`${styles.xrayBtn} ${showSlots ? styles.xrayBtnActive : ''}`}
+            onClick={() => setShowSlots((prev) => !prev)}
+          >
+            <LayersIcon />
+            <span>{showSlots ? 'Yuvaları gizle' : 'Yuvaları göster'}</span>
+          </button>
         </div>
-        <button
-          type="button"
-          aria-pressed={showSlots}
-          className={`${styles.xrayBtn} ${showSlots ? styles.xrayBtnActive : ''}`}
-          onClick={() => setShowSlots((prev) => !prev)}
-        >
-          <LayersIcon />
-          <span>{showSlots ? 'Yuvaları gizle' : 'Yuvaları göster'}</span>
-        </button>
       </footer>
     </div>
   );

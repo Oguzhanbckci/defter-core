@@ -36,6 +36,8 @@ export interface RenderedSlotItem {
   readonly pluginId: string;
   readonly pluginName: string;
   readonly ink: string;
+  readonly inkText: string;
+  readonly inkAccent: string;
   readonly content: ReactNode;
 }
 
@@ -54,6 +56,8 @@ interface RegisteredSlotEntry {
   pluginId: string;
   pluginName: string;
   ink: string;
+  inkText: string;
+  inkAccent: string;
   renderer: SlotRenderer;
 }
 
@@ -216,6 +220,8 @@ export class PluginManager {
         pluginId: manifest.id,
         pluginName: manifest.name,
         ink: manifest.ink,
+        inkText: manifest.inkText ?? '#FFFFFF',
+        inkAccent: manifest.inkAccent ?? manifest.ink,
         renderer,
       });
       this.slotEntries.set(slot, list);
@@ -427,6 +433,8 @@ export class PluginManager {
             pluginId: entry.pluginId,
             pluginName: entry.pluginName,
             ink: entry.ink,
+            inkText: entry.inkText,
+            inkAccent: entry.inkAccent,
             content: rendered,
           });
         }

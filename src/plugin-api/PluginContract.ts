@@ -34,8 +34,12 @@ export interface PluginManifest {
   /** Eklentinin hedeflediği Plugin API sürümü. */
   readonly apiVersion: string;
   readonly description: string;
-  /** Eklentiye ait tek baskı mürekkebi rengi (#RRGGBB). */
+  /** Eklentiye ait ana yüzey / baskı rengi (#RRGGBB). */
   readonly ink: string;
+  /** Ana renk dolgusu üzerinde kullanılacak okunabilir yazı rengi (#RRGGBB). */
+  readonly inkText?: string;
+  /** Başlık, çizgi ve kenarlıklar için koyu vurgu rengi (#RRGGBB). */
+  readonly inkAccent?: string;
   /** Eklentinin bağlanmayı beyan ettiği arayüz yuvaları. */
   readonly slots: readonly ExtensionSlotName[];
   readonly defaultEnabled?: boolean;

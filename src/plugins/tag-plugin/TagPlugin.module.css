@@ -3,18 +3,23 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-ui);
+  font-size: var(--text-badge);
+  font-variant-numeric: tabular-nums;
   line-height: 1.3;
-  color: var(--plugin-ink, currentColor);
+  color: var(--plugin-accent, var(--ink));
 }
 
 .underlinedTag {
   display: inline-block;
-  color: var(--plugin-ink, currentColor);
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
+  padding: 2px 8px;
+  border-radius: var(--radius-control);
+  background-color: var(--plugin-ink);
+  color: var(--plugin-ink-text, var(--ink));
+  font-size: var(--text-badge);
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
   white-space: nowrap;
 }
 
@@ -22,42 +27,42 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 10px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--rule-color);
-  margin-bottom: var(--space-2);
-  color: var(--plugin-ink, currentColor);
+  gap: 6px 8px;
+  padding: 4px 0;
+  color: var(--plugin-accent, var(--ink));
 }
 
 .toolbarLabel {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--plugin-ink, currentColor);
+  font-family: var(--font-ui);
+  font-size: var(--text-badge);
+  font-weight: 600;
+  color: var(--plugin-accent, var(--ink));
   margin-right: 2px;
 }
 
 .filterBtn {
   background: transparent;
-  border: 1px solid transparent;
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius-control);
-  padding: 2px 6px;
-  font-size: var(--text-sm);
+  padding: 2px 8px;
+  font-family: var(--font-ui);
+  font-size: var(--text-badge);
   line-height: 1.3;
-  color: var(--plugin-ink, currentColor);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  color: var(--plugin-accent, var(--ink));
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
 }
 
 .filterBtn:hover {
-  border-color: var(--plugin-ink, currentColor);
+  background-color: var(--subtle-bg);
+  border-color: var(--plugin-accent, var(--ink));
 }
 
 .filterBtnActive {
-  background-color: var(--plugin-ink, currentColor);
-  border-color: var(--plugin-ink, currentColor);
-  color: var(--pure-bg);
-  text-decoration: none;
+  background-color: var(--plugin-ink);
+  border-color: var(--plugin-ink);
+  color: var(--plugin-ink-text, var(--ink));
+  font-weight: 600;
 }
 
 .editorSection {
@@ -66,7 +71,7 @@
   gap: var(--space-2);
   padding: var(--space-3) 0;
   border-top: 1px solid var(--rule-color);
-  color: var(--plugin-ink, currentColor);
+  color: var(--plugin-accent, var(--ink));
 }
 
 .editorHeader {
@@ -77,18 +82,19 @@
 }
 
 .editorTitle {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--plugin-ink, currentColor);
+  font-family: var(--font-ui);
+  font-size: var(--text-ui);
+  font-weight: 600;
+  color: var(--plugin-accent, var(--ink));
 }
 
 .manageToggleBtn {
   background: transparent;
   border: 0;
   padding: 0;
-  font-size: 12px;
-  color: var(--plugin-ink, currentColor);
+  font-family: var(--font-ui);
+  font-size: var(--text-badge);
+  color: var(--plugin-accent, var(--ink));
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -97,46 +103,48 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: 6px 8px;
 }
 
 .emptyHint {
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-desc);
   color: var(--ink-muted);
 }
 
 .assignedTagBtn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  background: transparent;
-  border: 0;
-  padding: 1px 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--plugin-ink, currentColor);
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
+  gap: 5px;
+  padding: 2px 8px;
+  background-color: var(--plugin-ink);
+  border: 1px solid var(--plugin-ink);
+  border-radius: var(--radius-control);
+  font-family: var(--font-ui);
+  font-size: var(--text-badge);
+  font-weight: 600;
+  color: var(--plugin-ink-text, var(--ink));
+  transition: opacity var(--duration-fast) var(--ease-out);
 }
 
 .assignedTagBtn:hover {
-  opacity: 0.75;
+  opacity: 0.82;
 }
 
 .quickAddBtn {
-  background: transparent;
-  border: 1px dashed var(--plugin-ink, currentColor);
+  background-color: var(--pure-bg);
+  border: 1px dashed var(--rule-strong);
   border-radius: var(--radius-control);
-  padding: 2px 7px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--plugin-ink, currentColor);
+  padding: 2px 8px;
+  font-family: var(--font-ui);
+  font-size: var(--text-badge);
+  color: var(--plugin-accent, var(--ink));
+  transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
 }
 
 .quickAddBtn:hover {
-  background-color: var(--paper-bg);
+  background-color: var(--subtle-bg);
+  border-color: var(--plugin-accent, var(--ink));
 }
 
 .addForm {
@@ -148,31 +156,46 @@
 .addInput {
   flex: 1;
   min-width: 0;
-  padding: 5px 8px;
+  height: 36px;
+  padding: 0 10px;
   background-color: var(--pure-bg);
-  border: 1px solid var(--plugin-ink, currentColor);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius-control);
-  font-size: var(--text-sm);
+  font-family: var(--font-ui);
+  font-size: var(--text-desc);
   color: var(--ink);
 }
 
+.addInput:focus {
+  border-color: var(--plugin-accent, var(--ink));
+  outline: none;
+}
+
 .addSubmitBtn {
-  padding: 5px 10px;
-  background-color: var(--plugin-ink, currentColor);
-  border: 1px solid var(--plugin-ink, currentColor);
+  height: 36px;
+  padding: 0 12px;
+  background-color: var(--plugin-ink);
+  border: 1px solid var(--plugin-ink);
   border-radius: var(--radius-control);
-  font-size: var(--text-sm);
-  color: var(--pure-bg);
+  font-family: var(--font-ui);
+  font-size: var(--text-desc);
+  font-weight: 600;
+  color: var(--plugin-ink-text, var(--ink));
   white-space: nowrap;
+  transition: opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
 
 .addSubmitBtn:hover {
-  opacity: 0.9;
+  opacity: 0.88;
+}
+
+.addSubmitBtn:active {
+  transform: translateY(1px);
 }
 
 .inlineError {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--text-badge);
   color: var(--ink-error);
 }
 
@@ -181,14 +204,14 @@
   flex-direction: column;
   gap: 6px;
   padding: var(--space-2);
-  background-color: var(--paper-bg);
+  background-color: var(--subtle-bg);
   border: 1px solid var(--rule-color);
   border-radius: var(--radius-control);
 }
 
 .manageHelp {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--text-badge);
   color: var(--ink-muted);
 }
 
@@ -197,18 +220,18 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--plugin-ink, currentColor);
+  font-family: var(--font-ui);
+  font-size: var(--text-badge);
+  color: var(--plugin-accent, var(--ink));
 }
 
 .deleteCatalogBtn {
   background: transparent;
   border: 1px solid var(--ink-error);
   border-radius: var(--radius-control);
-  padding: 1px 6px;
+  padding: 2px 8px;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--text-badge);
   color: var(--ink-error);
 }
 
@@ -219,8 +242,7 @@
 .previewTags {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--plugin-ink, currentColor);
+  gap: 6px;
+  font-family: var(--font-ui);
+  font-size: var(--text-badge);
 }

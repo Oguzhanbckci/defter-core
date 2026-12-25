@@ -185,7 +185,9 @@ export function createTagPlugin(): DefterPlugin {
       apiVersion: SUPPORTED_PLUGIN_API_VERSION,
       description:
         'Not ve görevlere çoklu etiket ekler, katalog yönetimi ve etikete göre filtreleme sağlar.',
-      ink: '#2347C5',
+      ink: '#BCD4EE',
+      inkText: '#14213D',
+      inkAccent: '#14213D',
       slots: ['task.meta', 'note.meta', 'editor.fields', 'list.toolbar'],
       defaultEnabled: true,
     },

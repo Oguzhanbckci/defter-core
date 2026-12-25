@@ -1,6 +1,6 @@
 # DefterCore
 
-**DefterCore**, Yazılım Mühendisliği dersi kapsamında **Plugin Architecture (Eklenti Mimarisi)** odağıyla geliştirilen, eklentilerle genişletilebilen bir not ve görev yönetimi web uygulamasıdır.
+**DefterCore**, **Plugin Architecture (Eklenti Mimarisi)** odağıyla geliştirilen, eklentilerle genişletilebilen bir not ve görev yönetimi web uygulamasıdır.
 
 Projenin temel amacı; çekirdek sistemin kaynak kodunu değiştirmeden (*Open-Closed Principle*), tip güvenli bir **Eklenti Sözleşmesi (`PluginContract`)** üzerinden yeni özelliklerin modüler biçimde eklenebildiğini, çalışma zamanında etkinleştirilip devre dışı bırakılabildiğini ve eklenti kapatıldığında kullanıcı verilerinin korunduğunu çalışan bir MVP üzerinde kanıtlamaktır.
 
@@ -8,8 +8,8 @@ Projenin temel amacı; çekirdek sistemin kaynak kodunu değiştirmeden (*Open-C
 
 ## Tasarım Yaklaşımı: Katman × Kenar
 
-- **Renk kaynağı gösterir:** Çekirdek arayüz tek renk koyu mürekkeple (`#1C2421`) sıcak mineral taş kâğıdı (`#EFECE4` / `#FBFAF7`) üzerinde çizilir.
-- Her eklentinin ürettiği arayüz çıktısı yalnızca kendi `manifest.ink` rengini taşır (`Etiketler`: `#2347C5`, `Öncelik ve Son Tarih`: `#A62458`). Eklentiler kapatıldığında renkleri ekrandan kalkar.
+- **Üst yatay gezinme + satır altı genişleme:** Üstte lacivert (`#14213D`) yatay gezinme çubuğu, ortada ferah çalışma gövdesi (`#F8FAFD` arka plan, `#FFFFFF` yaprak yüzeyi) bulunur. Görev veya notlara tıklandığında düzenleme paneli yan sütunu sıkıştırmak yerine doğrudan tıklanan öğenin hemen altında genişler.
+- **Renk kaynağı gösterir:** Çekirdek arayüz tek renk koyu lacivert mürekkeple (`#14213D`) çizilir. Her eklentinin ürettiği arayüz çıktısı yalnızca kendi `manifest.ink` rengini taşır (`Etiketler`: `#BCD4EE` dolgu, `Öncelik ve Son Tarih`: `#FFC62B` / `#FFF3CC` dolgu ve `#8F6500` vurgu; tüm yazılar `#14213D`). Eklentiler kapatıldığında renkleri ekrandan kalkar.
 - **Yuvaları göster (X-Ray modu):** Alt **Katman çubuğundaki** düğme açıldığında, tüm genişletme yuvaları (`task.margin`, `task.meta`, `note.meta`, `editor.fields`, `list.toolbar`, `today.aside`) kesik çizgi ve bağlı eklenti adıyla canlı olarak çerçevelenir.
 - Tasarım ilkeleri, piyasa incelemesi ve hareket token'ları için [DESIGN.md](DESIGN.md) dosyasına bakabilirsiniz.
 
@@ -23,8 +23,8 @@ Projenin temel amacı; çekirdek sistemin kaynak kodunu değiştirmeden (*Open-C
 | **Build & Dev Server** | Vite 6 | Hızlı yerel geliştirme sunucusu ve optimize edilmiş üretim derlemesi. |
 | **Stil Sistemi** | CSS Modules + Tasarım Tokenları | Hazır şablon bağımlılığı olmadan izole, gölgesiz editoryal tasarım ve `--plugin-ink` dinamik renk desteği. |
 | **Veri Saklama** | `StorageAdapter` + `LocalStorage` | Arayüzden bağımsız soyut veri katmanı; eklenti başına `ScopedStorage` ad alanı izolasyonu. |
-| **Yazı Tipleri** | `@fontsource` (çevrimdışı) | `Schibsted Grotesk`, `Literata` ve `IBM Plex Mono` derlemeye gömülüdür; internetsiz sunumda aynı görünüm korunur. |
-| **Otomatik Test** | Vitest 3 + React Testing Library | Birim, sözleşme, mimari sınır, `SlotErrorBoundary` ve kullanıcı etkileşimli entegrasyon testleri (**36 test**). |
+| **Yazı Tipleri** | `@fontsource` (çevrimdışı) | `Bricolage Grotesque` ve `Source Sans 3` derlemeye gömülüdür; internetsiz sunumda aynı görünüm korunur. |
+| **Otomatik Test** | Vitest 3 + React Testing Library | Birim, sözleşme, mimari sınır, `SlotErrorBoundary` ve kullanıcı etkileşimli entegrasyon testleri (**39 test**). |
 
 ---
 
@@ -40,11 +40,11 @@ defter-core/
 │   ├── plugin-api/                         # PluginContract, PluginManifest, ExtensionSlotName
 │   ├── plugin-manager/                     # PluginRegistry, PluginManager, hata sınıfları
 │   ├── plugins/
-│   │   ├── tag-plugin/                     # Eklenti 1: Etiketler (#2347C5)
-│   │   ├── priority-deadline-plugin/       # Eklenti 2: Öncelik ve Son Tarih (#A62458)
-│   │   ├── faultyRenderDemoPlugin.tsx      # Error Boundary yalıtım demosu (varsayılan kapalı)
-│   │   ├── legacyIncompatiblePlugin.ts     # apiVersion: 99.0.0 uyumsuz sürüm demosu
-│   │   └── index.ts                        # BUILTIN_PLUGINS kayıt listesi
+│   │   ├── tag-plugin/                     # Eklenti 1: Etiketler (#BCD4EE)
+│   │   ├── priority-deadline-plugin/       # Eklenti 2: Öncelik ve Son Tarih (#FFC62B / #8F6500)
+│   │   ├── faultyRenderDemoPlugin.tsx      # Otomatik testler için Error Boundary yalıtım fikstürü
+│   │   ├── legacyIncompatiblePlugin.ts     # Otomatik testler için apiVersion: 99.0.0 uyumsuz sürüm fikstürü
+│   │   └── index.ts                        # BUILTIN_PLUGINS (yalnızca 2 gerçek eklenti)
 │   ├── ui/
 │   │   ├── Workbench.tsx                   # Ana çalışma alanı ve Katman Çubuğu
 │   │   ├── SlotFrame.tsx                   # Arayüz genişletme yuvası çerçevesi
@@ -72,7 +72,7 @@ npm install
 #    Durdurmak için terminalde Ctrl+C tuşlarına bas.
 npm run dev
 
-# 3. Otomatik test paketini çalıştır (5 test dosyası, 36 test)
+# 3. Otomatik test paketini çalıştır (5 test dosyası, 39 test)
 npm test
 
 # 4. TypeScript tip kontrolü
@@ -83,7 +83,8 @@ npm run build
 ```
 
 ### Klavye Kısayolları
-- **`/`** (yazım alanı dışındayken): Sol arama kutusuna odaklanır.
+- **`/`** (yazım alanı dışındayken): Üst gezinme çubuğundaki arama kutusuna odaklanır.
+- **`N`** (yazım alanı dışındayken): Yeni görev giriş kutusuna odaklanır.
 - **`Enter`**: Yeni görev ekler veya düzenlenmekte olan görev/not başlığını kaydeder.
 - **`Escape`**: Kaydedilmemiş görev/not başlığı düzenlemesini iptal edip son geçerli başlığa döner.
 
@@ -149,8 +150,6 @@ export const BUILTIN_PLUGINS: readonly DefterPlugin[] = [
   tagPlugin,
   priorityDeadlinePlugin,
   createReadingTimePlugin(),
-  faultyRenderDemoPlugin,
-  legacyIncompatiblePlugin,
 ];
 ```
 
