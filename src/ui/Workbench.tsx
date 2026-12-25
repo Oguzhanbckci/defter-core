@@ -267,7 +267,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Görev ve notlarda ara..."
+            placeholder="Görev ve not ara..."
             aria-label="Görev ve notlarda ara"
             className={styles.searchInput}
           />

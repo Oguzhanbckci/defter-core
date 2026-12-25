@@ -411,8 +411,10 @@
 
 .taskRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  column-gap: var(--space-2);
+  row-gap: 5px;
   padding: 11px var(--space-2);
   border-bottom: 1px solid var(--rule-color);
   border-radius: 0;
@@ -446,17 +448,16 @@
 }
 
 .taskTitleBtn {
-  flex: 1;
+  flex: 1 1 200px;
   min-width: 0;
   background: transparent;
   border: 0;
   padding: 0;
   text-align: left;
   font-size: var(--text-base);
+  line-height: 1.38;
   color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  word-break: break-word;
 }
 
 .taskTitleDone {
@@ -931,10 +932,17 @@
 .layerList {
   display: flex;
   align-items: center;
+  flex: 1;
+  min-width: 0;
   gap: var(--space-3);
   overflow-x: auto;
+  scrollbar-width: none;
   white-space: nowrap;
   color: var(--ink-muted);
+}
+
+.layerList::-webkit-scrollbar {
+  display: none;
 }
 
 .coreLayerChip {
@@ -1049,8 +1057,13 @@
   }
 
   .taskTitleBtn {
+    flex: 1 1 calc(100% - 56px);
     white-space: normal;
     line-height: 1.35;
+  }
+
+  .taskRow > span:last-child {
+    margin-left: 34px;
   }
 
   .notePreviewExcerpt {
@@ -1063,6 +1076,15 @@
   .layerBar {
     gap: var(--space-2);
     padding: 0 var(--space-2);
+  }
+
+  .layerList {
+    gap: 10px;
+  }
+
+  .layerToggleBtn {
+    font-size: 12px;
+    padding: 2px 0;
   }
 
   .coreLayerChip {

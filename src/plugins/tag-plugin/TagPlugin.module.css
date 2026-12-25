@@ -1,0 +1,226 @@
+.metaGroup {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--plugin-ink, currentColor);
+}
+
+.underlinedTag {
+  display: inline-block;
+  color: var(--plugin-ink, currentColor);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule-color);
+  margin-bottom: var(--space-2);
+  color: var(--plugin-ink, currentColor);
+}
+
+.toolbarLabel {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--plugin-ink, currentColor);
+  margin-right: 2px;
+}
+
+.filterBtn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  padding: 2px 6px;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  color: var(--plugin-ink, currentColor);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.filterBtn:hover {
+  border-color: var(--plugin-ink, currentColor);
+}
+
+.filterBtnActive {
+  background-color: var(--plugin-ink, currentColor);
+  border-color: var(--plugin-ink, currentColor);
+  color: var(--pure-bg);
+  text-decoration: none;
+}
+
+.editorSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--rule-color);
+  color: var(--plugin-ink, currentColor);
+}
+
+.editorHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.editorTitle {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--plugin-ink, currentColor);
+}
+
+.manageToggleBtn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-size: 12px;
+  color: var(--plugin-ink, currentColor);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tagRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.emptyHint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+.assignedTagBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: 0;
+  padding: 1px 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--plugin-ink, currentColor);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+.assignedTagBtn:hover {
+  opacity: 0.75;
+}
+
+.quickAddBtn {
+  background: transparent;
+  border: 1px dashed var(--plugin-ink, currentColor);
+  border-radius: var(--radius-control);
+  padding: 2px 7px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--plugin-ink, currentColor);
+}
+
+.quickAddBtn:hover {
+  background-color: var(--paper-bg);
+}
+
+.addForm {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.addInput {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  background-color: var(--pure-bg);
+  border: 1px solid var(--plugin-ink, currentColor);
+  border-radius: var(--radius-control);
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+
+.addSubmitBtn {
+  padding: 5px 10px;
+  background-color: var(--plugin-ink, currentColor);
+  border: 1px solid var(--plugin-ink, currentColor);
+  border-radius: var(--radius-control);
+  font-size: var(--text-sm);
+  color: var(--pure-bg);
+  white-space: nowrap;
+}
+
+.addSubmitBtn:hover {
+  opacity: 0.9;
+}
+
+.inlineError {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-error);
+}
+
+.manageBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-2);
+  background-color: var(--paper-bg);
+  border: 1px solid var(--rule-color);
+  border-radius: var(--radius-control);
+}
+
+.manageHelp {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.manageItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--plugin-ink, currentColor);
+}
+
+.deleteCatalogBtn {
+  background: transparent;
+  border: 1px solid var(--ink-error);
+  border-radius: var(--radius-control);
+  padding: 1px 6px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--ink-error);
+}
+
+.deleteCatalogBtn:hover {
+  background-color: var(--error-bg);
+}
+
+.previewTags {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--plugin-ink, currentColor);
+}
