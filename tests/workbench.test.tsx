@@ -73,4 +73,44 @@ describe('DefterCore Çalışma Alanı Arayüzü', () => {
     expect(screen.getByText('task.meta · boş')).toBeInTheDocument();
     expect(screen.getByText('today.aside · boş')).toBeInTheDocument();
   });
+
+  it('görev ve not başlığı boş bırakıldığında hata gösterir ve eski geçerli başlığa döner (Enter/Escape destekli)', async () => {
+    const user = userEvent.setup();
+    const store = renderWithFreshStore(false);
+    act(() => {
+      store.createTask({ title: 'İlk Görev Başlığı' });
+      store.createNote({ title: 'İlk Not Başlığı', content: 'Örnek içerik' });
+    });
+
+    // Görev başlığı: boş bırak + Enter -> uyarı + eski başlığa dönüş
+    await user.click(screen.getByRole('button', { name: /^Görevler/ }));
+    await user.click(screen.getByRole('button', { name: 'İlk Görev Başlığı' }));
+    const taskTitleInput = screen.getByLabelText('Başlık') as HTMLInputElement;
+    await user.clear(taskTitleInput);
+    await user.keyboard('{Enter}');
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Başlık boş bırakılamaz.');
+    expect(taskTitleInput.value).toBe('İlk Görev Başlığı');
+
+    // Escape taslağı iptal eder
+    await user.type(taskTitleInput, ' İptal Edilecek');
+    await user.keyboard('{Escape}');
+    expect(taskTitleInput.value).toBe('İlk Görev Başlığı');
+
+    // Geçerli yeni başlık + Enter kaydeder ve hatayı temizler
+    await user.clear(taskTitleInput);
+    await user.type(taskTitleInput, 'Güncel Görev{Enter}');
+    expect(taskTitleInput.value).toBe('Güncel Görev');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Güncel Görev' })).toBeInTheDocument();
+
+    // Not başlığı: boş bırak + blur -> uyarı + eski başlığa dönüş
+    await user.click(screen.getByRole('button', { name: /^Notlar/ }));
+    const noteTitleInput = screen.getByLabelText('Not başlığı') as HTMLInputElement;
+    await user.clear(noteTitleInput);
+    await user.tab();
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Başlık boş bırakılamaz.');
+    expect(noteTitleInput.value).toBe('İlk Not Başlığı');
+  });
 });

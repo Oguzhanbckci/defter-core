@@ -1,10 +1,19 @@
-import { useEffect, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type FormEvent,
+} from 'react';
 import {
   CoreValidationError,
   WorkspaceStore,
   formatFullTodayTr,
   formatShortDateTr,
+  matchesQueryTr,
   type TaskStatusFilter,
+  type WorkspaceItem,
 } from '../core';
 import { PluginManager } from '../plugin-manager';
 import { SlotFrame } from './SlotFrame';
@@ -28,6 +37,82 @@ interface WorkbenchProps {
   pluginManager: PluginManager;
 }
 
+interface EditableTitleInputProps {
+  id?: string;
+  ariaLabel?: string;
+  itemId: string;
+  committedTitle: string;
+  className: string;
+  onCommit: (id: string, nextTitle: string) => boolean;
+}
+
+/**
+ * Kontrollü başlık alanı: geçersiz/boş başlıkta hata uyarısı üretir ve son geçerli başlığa döner.
+ * Enter ile kaydeder, Escape ile kaydedilmemiş değişikliği iptal eder.
+ */
+function EditableTitleInput({
+  id,
+  ariaLabel,
+  itemId,
+  committedTitle,
+  className,
+  onCommit,
+}: EditableTitleInputProps) {
+  const [draft, setDraft] = useState(committedTitle);
+  const skipNextBlurRef = useRef(false);
+
+  useEffect(() => {
+    setDraft(committedTitle);
+  }, [itemId, committedTitle]);
+
+  function attemptCommit(): boolean {
+    if (draft === committedTitle) {
+      return true;
+    }
+    const ok = onCommit(itemId, draft);
+    if (!ok) {
+      setDraft(committedTitle);
+      return false;
+    }
+    setDraft(draft.trim());
+    return true;
+  }
+
+  return (
+    <input
+      id={id}
+      type="text"
+      aria-label={ariaLabel}
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+      onFocus={() => {
+        skipNextBlurRef.current = false;
+      }}
+      onBlur={() => {
+        if (skipNextBlurRef.current) {
+          skipNextBlurRef.current = false;
+          return;
+        }
+        attemptCommit();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          attemptCommit();
+          skipNextBlurRef.current = true;
+          event.currentTarget.blur();
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          skipNextBlurRef.current = true;
+          setDraft(committedTitle);
+          event.currentTarget.blur();
+        }
+      }}
+      className={className}
+    />
+  );
+}
+
 export function Workbench({ store, pluginManager }: WorkbenchProps) {
   useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   useSyncExternalStore(
@@ -36,6 +121,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
     pluginManager.getSnapshot,
   );
   const storeSnapshot = store.getSnapshot();
+  const pluginSnapshot = pluginManager.getSnapshot();
 
   const [view, setView] = useState<NavView>('today');
   const [searchQuery, setSearchQuery] = useState('');
@@ -49,7 +135,8 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
   const [uiError, setUiError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const activeError = uiError ?? storeSnapshot.lastError?.message ?? null;
+  const activeError =
+    uiError ?? storeSnapshot.lastError?.message ?? pluginSnapshot.lastError ?? null;
 
   useEffect(() => {
     if (!notice) {
@@ -59,15 +146,25 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  function matchesItemSearch(item: WorkspaceItem): boolean {
+    if (!searchQuery.trim()) {
+      return true;
+    }
+    const body = item.kind === 'task' ? item.notes : item.content;
+    const pluginText = pluginManager.getSearchableText(item);
+    return matchesQueryTr(`${item.title} ${body} ${pluginText}`, searchQuery);
+  }
+
   const allTasks = store.getTasks();
-  const activeTasks = pluginManager.applyTaskTransforms(
-    store.getTasks({ status: 'active', query: searchQuery }),
-  );
-  const filteredTasks = pluginManager.applyTaskTransforms(
-    store.getTasks({ status: statusFilter, query: searchQuery }),
-  );
   const allNotes = store.getNotes();
-  const filteredNotes = pluginManager.applyNoteTransforms(store.getNotes({ query: searchQuery }));
+  // Bugün ekranı araç çubuğu filtrelerinden izoledir; yalnızca küresel arama uygulanır.
+  const todayActiveTasks = store.getTasks({ status: 'active' }).filter(matchesItemSearch);
+  const todayNotes = allNotes.filter(matchesItemSearch);
+  // Görevler ve Notlar ekranlarında ilgili araç çubuğu eklenti filtreleri ve sıralayıcılar uygulanır.
+  const filteredTasks = pluginManager.applyTaskTransforms(
+    store.getTasks({ status: statusFilter }).filter(matchesItemSearch),
+  );
+  const filteredNotes = pluginManager.applyNoteTransforms(allNotes.filter(matchesItemSearch));
 
   const descriptors = pluginManager.getPluginDescriptors();
   const compatibleDescriptors = descriptors.filter((d) => d.status !== 'incompatible');
@@ -87,6 +184,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
   function dismissError() {
     setUiError(null);
     store.clearError();
+    pluginManager.clearError();
   }
 
   function showNotice(text: string) {
@@ -140,12 +238,14 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
     }
   }
 
-  function handleTaskTitleChange(id: string, title: string) {
+  function handleTaskTitleChange(id: string, title: string): boolean {
     try {
       store.updateTask(id, { title });
       setUiError(null);
+      return true;
     } catch (err) {
       setUiError(err instanceof Error ? err.message : 'Görev başlığı güncellenemedi.');
+      return false;
     }
   }
 
@@ -183,12 +283,14 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
     }
   }
 
-  function handleNoteTitleChange(id: string, title: string) {
+  function handleNoteTitleChange(id: string, title: string): boolean {
     try {
       store.updateNote(id, { title });
       setUiError(null);
+      return true;
     } catch (err) {
       setUiError(err instanceof Error ? err.message : 'Not başlığı boş bırakılamaz.');
+      return false;
     }
   }
 
@@ -408,10 +510,10 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                     <h2 id="today-tasks-heading" className={styles.sectionTitle}>
                       Devam eden görevler
                     </h2>
-                    <span className={styles.sectionCount}>{activeTasks.length}</span>
+                    <span className={styles.sectionCount}>{todayActiveTasks.length}</span>
                   </div>
 
-                  {activeTasks.length === 0 ? (
+                  {todayActiveTasks.length === 0 ? (
                     <p className={styles.emptyLine}>
                       {searchQuery
                         ? 'Aramayla eşleşen açık görev bulunamadı.'
@@ -419,7 +521,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                     </p>
                   ) : (
                     <ul className={styles.ruledList}>
-                      {activeTasks.map((task) => (
+                      {todayActiveTasks.map((task) => (
                         <li key={task.id} className={styles.taskRow}>
                           <SlotFrame
                             name="task.margin"
@@ -471,10 +573,10 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                     <h2 id="today-notes-heading" className={styles.sectionTitle}>
                       Son düzenlenen notlar
                     </h2>
-                    <span className={styles.sectionCount}>{filteredNotes.length}</span>
+                    <span className={styles.sectionCount}>{todayNotes.length}</span>
                   </div>
 
-                  {filteredNotes.length === 0 ? (
+                  {todayNotes.length === 0 ? (
                     <p className={styles.emptyLine}>
                       {searchQuery
                         ? 'Aramayla eşleşen not bulunamadı.'
@@ -482,7 +584,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                     </p>
                   ) : (
                     <div>
-                      {filteredNotes.slice(0, 4).map((note) => (
+                      {todayNotes.slice(0, 4).map((note) => (
                         <button
                           key={note.id}
                           type="button"
@@ -579,9 +681,9 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
 
               {filteredTasks.length === 0 ? (
                 <p className={styles.emptyLine}>
-                  {searchQuery
-                    ? 'Aramayla eşleşen görev bulunamadı.'
-                    : "Henüz görev yok. Yukarıya yazıp Enter'a bas."}
+                  {allTasks.length === 0
+                    ? "Henüz görev yok. Yukarıya yazıp Enter'a bas."
+                    : 'Seçili filtre veya aramayla eşleşen görev bulunamadı.'}
                 </p>
               ) : (
                 <ul className={styles.ruledList}>
@@ -669,12 +771,11 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                   <label htmlFor="task-detail-title" className={styles.fieldLabel}>
                     Başlık
                   </label>
-                  <input
+                  <EditableTitleInput
                     id="task-detail-title"
-                    key={selectedTask.id}
-                    type="text"
-                    defaultValue={selectedTask.title}
-                    onBlur={(event) => handleTaskTitleChange(selectedTask.id, event.target.value)}
+                    itemId={selectedTask.id}
+                    committedTitle={selectedTask.title}
+                    onCommit={handleTaskTitleChange}
                     className={styles.detailTitleInput}
                   />
 
@@ -747,7 +848,9 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
 
               {filteredNotes.length === 0 ? (
                 <p className={styles.emptyLine}>
-                  {searchQuery ? 'Aramayla eşleşen not bulunamadı.' : 'Henüz not oluşturulmadı.'}
+                  {allNotes.length === 0
+                    ? 'Henüz not oluşturulmadı.'
+                    : 'Seçili filtre veya aramayla eşleşen not bulunamadı.'}
                 </p>
               ) : (
                 <div>
@@ -802,14 +905,11 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
 
               {effectiveSelectedNote ? (
                 <div className={styles.noteEditorInner}>
-                  <input
-                    key={effectiveSelectedNote.id}
-                    type="text"
-                    aria-label="Not başlığı"
-                    defaultValue={effectiveSelectedNote.title}
-                    onBlur={(event) =>
-                      handleNoteTitleChange(effectiveSelectedNote.id, event.target.value)
-                    }
+                  <EditableTitleInput
+                    ariaLabel="Not başlığı"
+                    itemId={effectiveSelectedNote.id}
+                    committedTitle={effectiveSelectedNote.title}
+                    onCommit={handleNoteTitleChange}
                     className={styles.noteTitleInput}
                   />
 

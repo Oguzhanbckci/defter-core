@@ -4,6 +4,7 @@ import {
   type TaskItem,
   type WorkspaceEventHandler,
   type WorkspaceEventName,
+  type WorkspaceItem,
   type WorkspaceStore,
 } from '../core';
 import type {
@@ -45,6 +46,7 @@ export interface RenderedSlotResult {
 export interface PluginManagerSnapshot {
   readonly revision: number;
   readonly descriptors: readonly PluginDescriptor[];
+  readonly lastError: string | null;
 }
 
 interface RegisteredSlotEntry {
@@ -79,10 +81,12 @@ export class PluginManager {
   private readonly taskFilters: Array<NamedTransform<(task: TaskItem) => boolean>> = [];
   private readonly noteFilters: Array<NamedTransform<(note: NoteItem) => boolean>> = [];
   private readonly taskSorters: Array<NamedTransform<(a: TaskItem, b: TaskItem) => number>> = [];
+  private readonly searchExtractors: Array<NamedTransform<(item: WorkspaceItem) => string>> = [];
 
   private revision = 0;
   private initialized = false;
-  private snapshot: PluginManagerSnapshot = { revision: 0, descriptors: [] };
+  private lastError: string | null = null;
+  private snapshot: PluginManagerSnapshot = { revision: 0, descriptors: [], lastError: null };
 
   constructor(
     registry: PluginRegistry,
@@ -127,6 +131,7 @@ export class PluginManager {
     this.snapshot = {
       revision: this.revision,
       descriptors: this.buildDescriptors(),
+      lastError: this.lastError,
     };
     for (const listener of this.listeners) {
       listener();
@@ -179,6 +184,9 @@ export class PluginManager {
     for (let i = this.taskSorters.length - 1; i >= 0; i -= 1) {
       if (this.taskSorters[i].pluginId === pluginId) this.taskSorters.splice(i, 1);
     }
+    for (let i = this.searchExtractors.length - 1; i >= 0; i -= 1) {
+      if (this.searchExtractors[i].pluginId === pluginId) this.searchExtractors.splice(i, 1);
+    }
   }
 
   private createContext(plugin: DefterPlugin): PluginContext {
@@ -217,14 +225,36 @@ export class PluginManager {
     return {
       manifest,
       storage: {
-        get: <T,>(key: string, fallback: T) => scoped.get(key, fallback),
+        get: <T,>(key: string, fallback: T) => {
+          try {
+            return scoped.get(key, fallback);
+          } catch (err) {
+            this.lastError =
+              err instanceof Error ? err.message : 'Eklenti verisi okunamadı.';
+            throw err;
+          }
+        },
         set: <T,>(key: string, value: T) => {
-          scoped.set(key, value);
-          notifyChange();
+          try {
+            scoped.set(key, value);
+            notifyChange();
+          } catch (err) {
+            this.lastError =
+              err instanceof Error ? err.message : 'Değişiklik kaydedilemedi. Depolama alanı dolu olabilir.';
+            notifyChange();
+            throw err;
+          }
         },
         remove: (key: string) => {
-          scoped.remove(key);
-          notifyChange();
+          try {
+            scoped.remove(key);
+            notifyChange();
+          } catch (err) {
+            this.lastError =
+              err instanceof Error ? err.message : 'Eklenti verisi silinemedi.';
+            notifyChange();
+            throw err;
+          }
         },
         keys: () => scoped.keys(),
       },
@@ -245,6 +275,13 @@ export class PluginManager {
       },
       registerTaskSorter: (id, comparator) => {
         this.taskSorters.push({ pluginId: manifest.id, id, fn: comparator });
+      },
+      registerSearchText: (id, extractor) => {
+        this.searchExtractors.push({ pluginId: manifest.id, id, fn: extractor });
+      },
+      reportError: (message: string) => {
+        this.lastError = message;
+        notifyChange();
       },
       notifyChange,
     };
@@ -409,6 +446,33 @@ export class PluginManager {
       }
     }
     return result;
+  }
+
+  getLastError(): string | null {
+    return this.lastError;
+  }
+
+  clearError(): void {
+    if (this.lastError === null) {
+      return;
+    }
+    this.lastError = null;
+    this.emitChange();
+  }
+
+  getSearchableText(item: WorkspaceItem): string {
+    const parts: string[] = [];
+    for (const extractor of this.searchExtractors) {
+      try {
+        const text = extractor.fn(item);
+        if (text) {
+          parts.push(text);
+        }
+      } catch {
+        // Hatalı arama metni üreticisi çekirdek aramayı bozmaz.
+      }
+    }
+    return parts.join(' ');
   }
 
   applyNoteTransforms(notes: NoteItem[]): NoteItem[] {

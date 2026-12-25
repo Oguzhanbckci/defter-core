@@ -81,6 +81,8 @@ export interface PluginContext {
   registerTaskFilter(id: string, predicate: (task: TaskItem) => boolean): void;
   registerNoteFilter(id: string, predicate: (note: NoteItem) => boolean): void;
   registerTaskSorter(id: string, comparator: (a: TaskItem, b: TaskItem) => number): void;
+  registerSearchText(id: string, extractor: (item: WorkspaceItem) => string): void;
+  reportError(message: string): void;
   notifyChange(): void;
 }
 

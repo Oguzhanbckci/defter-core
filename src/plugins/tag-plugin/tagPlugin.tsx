@@ -38,8 +38,8 @@ interface TagStoreActions {
   assignTag: (itemId: string, rawTag: string) => { ok: boolean; error?: string };
   detachTag: (itemId: string, tag: string) => void;
   deleteTagGlobally: (tag: string) => void;
-  getActiveFilter: () => string | null;
-  setActiveFilter: (tag: string | null) => void;
+  getActiveFilter: (scope: 'tasks' | 'notes') => string | null;
+  setActiveFilter: (scope: 'tasks' | 'notes', tag: string | null) => void;
 }
 
 interface TagEditorFieldsProps {
@@ -61,7 +61,7 @@ function TagEditorFields({ itemId, itemKindLabel, actions }: TagEditorFieldsProp
     event.preventDefault();
     const res = actions.assignTag(itemId, draft);
     if (!res.ok) {
-      setLocalError(res.error ?? 'Geçerli bir etiket adı girin.');
+      setLocalError(res.error ?? null);
       return;
     }
     setDraft('');
@@ -174,7 +174,8 @@ function TagEditorFields({ itemId, itemKindLabel, actions }: TagEditorFieldsProp
  * Çekirdek koda dokunmadan yalnızca PluginContract yuvaları ve ScopedStorage üzerinden çalışır.
  */
 export function createTagPlugin(): DefterPlugin {
-  let activeFilter: string | null = null;
+  let activeTaskFilter: string | null = null;
+  let activeNoteFilter: string | null = null;
 
   return {
     manifest: {
@@ -191,7 +192,8 @@ export function createTagPlugin(): DefterPlugin {
 
     activate(context: PluginContext) {
       const { storage, workspace, events } = context;
-      activeFilter = null;
+      activeTaskFilter = null;
+      activeNoteFilter = null;
 
       const isSeeded = storage.get<boolean>(SEEDED_KEY, false);
       if (!isSeeded && workspace.getItemById('task-rapor-teslim')) {
@@ -217,21 +219,25 @@ export function createTagPlugin(): DefterPlugin {
           return { ok: false, error: 'Geçerli bir etiket adı girin.' };
         }
 
-        const catalog = [...getCatalog()];
-        if (!catalog.includes(normalized)) {
-          catalog.push(normalized);
-          storage.set(CATALOG_KEY, catalog);
-        }
+        try {
+          const catalog = [...getCatalog()];
+          if (!catalog.includes(normalized)) {
+            catalog.push(normalized);
+            storage.set(CATALOG_KEY, catalog);
+          }
 
-        const assignments = { ...getAssignments() };
-        const current = [...(assignments[itemId] ?? [])];
-        if (!current.includes(normalized)) {
-          current.push(normalized);
-          assignments[itemId] = current;
-          storage.set(ASSIGNMENTS_KEY, assignments);
+          const assignments = { ...getAssignments() };
+          const current = [...(assignments[itemId] ?? [])];
+          if (!current.includes(normalized)) {
+            current.push(normalized);
+            assignments[itemId] = current;
+            storage.set(ASSIGNMENTS_KEY, assignments);
+          }
+          return { ok: true };
+        } catch {
+          // Depolama hatası PluginManager tarafından üst uyarı bandına bildirilir.
+          return { ok: false };
         }
-
-        return { ok: true };
       };
 
       const detachTag = (itemId: string, tag: string): void => {
@@ -244,7 +250,11 @@ export function createTagPlugin(): DefterPlugin {
         } else {
           delete assignments[itemId];
         }
-        storage.set(ASSIGNMENTS_KEY, assignments);
+        try {
+          storage.set(ASSIGNMENTS_KEY, assignments);
+        } catch {
+          // Depolama hatası PluginManager tarafından üst uyarı bandına bildirilir.
+        }
       };
 
       const deleteTagGlobally = (tag: string): void => {
@@ -256,11 +266,18 @@ export function createTagPlugin(): DefterPlugin {
             assignments[itemId] = next;
           }
         }
-        if (activeFilter === tag) {
-          activeFilter = null;
+        try {
+          storage.set(CATALOG_KEY, catalog);
+          storage.set(ASSIGNMENTS_KEY, assignments);
+          if (activeTaskFilter === tag) {
+            activeTaskFilter = null;
+          }
+          if (activeNoteFilter === tag) {
+            activeNoteFilter = null;
+          }
+        } catch {
+          // Depolama hatası PluginManager tarafından üst uyarı bandına bildirilir.
         }
-        storage.set(CATALOG_KEY, catalog);
-        storage.set(ASSIGNMENTS_KEY, assignments);
       };
 
       const actions: TagStoreActions = {
@@ -269,9 +286,13 @@ export function createTagPlugin(): DefterPlugin {
         assignTag,
         detachTag,
         deleteTagGlobally,
-        getActiveFilter: () => activeFilter,
-        setActiveFilter: (tag) => {
-          activeFilter = tag;
+        getActiveFilter: (scope) => (scope === 'tasks' ? activeTaskFilter : activeNoteFilter),
+        setActiveFilter: (scope, tag) => {
+          if (scope === 'tasks') {
+            activeTaskFilter = tag;
+          } else {
+            activeNoteFilter = tag;
+          }
           context.notifyChange();
         },
       };
@@ -281,7 +302,11 @@ export function createTagPlugin(): DefterPlugin {
         if (itemId in assignments) {
           const next = { ...assignments };
           delete next[itemId];
-          storage.set(ASSIGNMENTS_KEY, next);
+          try {
+            storage.set(ASSIGNMENTS_KEY, next);
+          } catch {
+            // Silme olayı temizliği başarısız olursa çekirdek etkilenmez.
+          }
         }
       };
 
@@ -289,13 +314,18 @@ export function createTagPlugin(): DefterPlugin {
       events.on('note:deleted', ({ itemId }) => cleanupItemTags(itemId));
 
       context.registerTaskFilter('by-tag', (task) => {
-        if (!activeFilter) return true;
-        return getTagsForItem(task.id).includes(activeFilter);
+        if (!activeTaskFilter) return true;
+        return getTagsForItem(task.id).includes(activeTaskFilter);
       });
 
       context.registerNoteFilter('by-tag', (note) => {
-        if (!activeFilter) return true;
-        return getTagsForItem(note.id).includes(activeFilter);
+        if (!activeNoteFilter) return true;
+        return getTagsForItem(note.id).includes(activeNoteFilter);
+      });
+
+      context.registerSearchText('item-tags', (item) => {
+        const tags = getTagsForItem(item.id);
+        return tags.map((tag) => `#${tag} ${tag}`).join(' ');
       });
 
       const renderInlineTags = (itemId: string | undefined) => {
@@ -325,6 +355,8 @@ export function createTagPlugin(): DefterPlugin {
         if (ctx.view !== 'tasks' && ctx.view !== 'notes') return null;
         const catalog = getCatalog();
         if (catalog.length === 0) return null;
+        const scope = ctx.view;
+        const activeFilter = actions.getActiveFilter(scope);
 
         return (
           <div className={styles.toolbar} role="group" aria-label="Etikete göre filtrele">
@@ -333,7 +365,7 @@ export function createTagPlugin(): DefterPlugin {
               type="button"
               className={`${styles.filterBtn} ${activeFilter === null ? styles.filterBtnActive : ''}`}
               aria-pressed={activeFilter === null}
-              onClick={() => actions.setActiveFilter(null)}
+              onClick={() => actions.setActiveFilter(scope, null)}
             >
               Tümü
             </button>
@@ -345,7 +377,7 @@ export function createTagPlugin(): DefterPlugin {
                   type="button"
                   className={`${styles.filterBtn} ${isActive ? styles.filterBtnActive : ''}`}
                   aria-pressed={isActive}
-                  onClick={() => actions.setActiveFilter(isActive ? null : tag)}
+                  onClick={() => actions.setActiveFilter(scope, isActive ? null : tag)}
                 >
                   #{tag}
                 </button>
@@ -371,7 +403,8 @@ export function createTagPlugin(): DefterPlugin {
     },
 
     deactivate() {
-      activeFilter = null;
+      activeTaskFilter = null;
+      activeNoteFilter = null;
     },
 
     renderPreview() {

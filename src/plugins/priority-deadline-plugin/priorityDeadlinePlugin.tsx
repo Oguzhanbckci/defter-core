@@ -194,7 +194,11 @@ export function createPriorityDeadlinePlugin(): DefterPlugin {
         } else {
           all[taskId] = next;
         }
-        storage.set(META_KEY, all);
+        try {
+          storage.set(META_KEY, all);
+        } catch {
+          // Depolama hatası PluginManager tarafından üst uyarı bandına bildirilir.
+        }
       };
 
       events.on('task:deleted', ({ itemId }) => {
@@ -202,7 +206,11 @@ export function createPriorityDeadlinePlugin(): DefterPlugin {
         if (itemId in all) {
           const next = { ...all };
           delete next[itemId];
-          storage.set(META_KEY, next);
+          try {
+            storage.set(META_KEY, next);
+          } catch {
+            // Silme olayı temizliği başarısız olursa çekirdek etkilenmez.
+          }
         }
       });
 

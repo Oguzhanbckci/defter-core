@@ -230,4 +230,106 @@ describe('DefterCore Eklentileri (Tag + Priority & Deadline)', () => {
     expect(screen.getByText('Eski Arşiv Biçimi (Uyumsuz Sürüm)')).toBeInTheDocument();
     expect(screen.getByText('Yüklenemedi')).toBeInTheDocument();
   });
+
+  it('Görevler filtreleri Bugün ve Notlar görünümlerini gizlice etkilemez ve doğru boş mesaj gösterir', async () => {
+    const user = userEvent.setup();
+    renderWithPlugins({ seedOnEmpty: true });
+
+    // Görevler ekranında Öncelik: Düşük (açık görev yok, sadece tamamlanmış var) ve Etiket: #rapor uygula
+    await user.click(screen.getByRole('button', { name: /^Görevler/ }));
+    const priorityFilterGroup = screen.getByRole('group', { name: 'Önceliğe göre filtrele' });
+    await user.click(within(priorityFilterGroup).getByRole('button', { name: 'Düşük' }));
+    const tagFilterGroup = screen.getByRole('group', { name: 'Etikete göre filtrele' });
+    await user.click(within(tagFilterGroup).getByRole('button', { name: '#rapor' }));
+
+    // Kayıtlar mevcut olduğu hâlde filtre sonucu 0 ise "Henüz görev yok" yerine doğru mesaj çıkar
+    const taskList = screen.getByRole('region', { name: 'Görev listesi' });
+    expect(
+      within(taskList).getByText('Seçili filtre veya aramayla eşleşen görev bulunamadı.'),
+    ).toBeInTheDocument();
+
+    // Bugün ekranına dönüldüğünde 3 devam eden görev eksiksiz görünür
+    await user.click(screen.getByRole('button', { name: /^Bugün/ }));
+    const todayTasks = screen.getByRole('region', { name: 'Devam eden görevler' });
+    expect(
+      within(todayTasks).getByRole('button', {
+        name: 'Yazılım Mühendisliği ara raporunu düzenle ve teslim et',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(todayTasks).getByRole('button', {
+        name: '12 dakikalık sunum ve canlı demo provasını yap',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(todayTasks).getByRole('button', {
+        name: 'Use Case ve Bileşen diyagramlarını koda göre doğrula',
+      }),
+    ).toBeInTheDocument();
+
+    // Notlar ekranına geçildiğinde Görevler'deki #rapor etiketi filtresi notları daraltmaz
+    await user.click(screen.getByRole('button', { name: /^Notlar/ }));
+    const noteIndex = screen.getByRole('region', { name: 'Not dizini' });
+    expect(within(noteIndex).getByText('Canlı Sunum Demo Akışı')).toBeInTheDocument();
+    expect(within(noteIndex).getByText('Eklenti Mimarisi Ders Notu')).toBeInTheDocument();
+    expect(within(noteIndex).getByText('Sözleşme Tasarımı ve Renk Katmanı Kararları')).toBeInTheDocument();
+  });
+
+  it('Eklenti içi depolama yazma hatası üst uyarı bandına yansıtılır ve kapatılabilir', async () => {
+    const user = userEvent.setup();
+    const { adapter } = renderWithPlugins({ seedOnEmpty: true });
+
+    await user.click(screen.getByRole('button', { name: /^Görevler/ }));
+    await user.click(
+      screen.getByRole('button', { name: 'Yazılım Mühendisliği ara raporunu düzenle ve teslim et' }),
+    );
+    const detailPane = screen.getByRole('region', { name: 'Görev ayrıntıları' });
+
+    // Depolama yazma hatası simülasyonu (kota dolması)
+    adapter.failOnWrite = true;
+
+    // 1. Tag eklentisinde yazma hatası
+    await user.type(within(detailPane).getByLabelText('Yeni etiket adı'), 'kota-test');
+    await user.click(within(detailPane).getByRole('button', { name: 'Etiket ekle' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Değişiklik kaydedilemedi. Depolama alanı dolu olabilir.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Kapat' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    // 2. Öncelik ve Son Tarih eklentisinde yazma hatası
+    const priorityGroup = within(detailPane).getByRole('group', { name: 'Görev önceliği' });
+    await user.click(within(priorityGroup).getByRole('button', { name: 'Orta' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Değişiklik kaydedilemedi. Depolama alanı dolu olabilir.',
+    );
+  });
+
+  it('Küresel arama etkin Etiketler eklentisindeki #etiket metinleriyle eşleşir ve kapatıldığında durur', async () => {
+    const user = userEvent.setup();
+    renderWithPlugins({ seedOnEmpty: false });
+
+    await user.click(screen.getByRole('button', { name: /^Görevler/ }));
+    await user.type(screen.getByLabelText('Yeni görev başlığı'), 'Sunum slaytları{Enter}');
+
+    const detailPane = screen.getByRole('region', { name: 'Görev ayrıntıları' });
+    await user.type(within(detailPane).getByLabelText('Yeni etiket adı'), 'final');
+    await user.click(within(detailPane).getByRole('button', { name: 'Etiket ekle' }));
+
+    const searchInput = screen.getByLabelText('Görev ve notlarda ara');
+    const taskList = screen.getByRole('region', { name: 'Görev listesi' });
+
+    // Etiketler açıkken #final ve final ile eşleşir
+    await user.type(searchInput, '#final');
+    expect(within(taskList).getByRole('button', { name: 'Sunum slaytları' })).toBeInTheDocument();
+
+    await user.clear(searchInput);
+    await user.type(searchInput, 'final');
+    expect(within(taskList).getByRole('button', { name: 'Sunum slaytları' })).toBeInTheDocument();
+
+    // Etiketler kapatıldığında etiket metni üzerinden eşleşme sona erer
+    const layerBar = screen.getByLabelText('Katman çubuğu');
+    await user.click(within(layerBar).getByRole('button', { name: 'Etiketler: açık' }));
+    expect(within(taskList).queryByRole('button', { name: 'Sunum slaytları' })).not.toBeInTheDocument();
+  });
 });

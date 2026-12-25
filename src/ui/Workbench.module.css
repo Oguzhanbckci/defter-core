@@ -365,14 +365,16 @@
   height: 32px;
   padding: 0 12px;
   background-color: transparent;
-  color: var(--ink-error);
-  border: 1px solid var(--ink-error);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius-control);
   font-size: var(--text-sm);
   white-space: nowrap;
 }
 
 .dangerBtn:hover {
+  color: var(--ink-error);
+  border-color: var(--ink-error);
   background-color: var(--error-bg);
 }
 
