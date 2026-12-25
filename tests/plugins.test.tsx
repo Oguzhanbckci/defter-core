@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { App } from '../src/App';
-import { WorkspaceStore } from '../src/core';
+import { ITEMS_STORAGE_KEY, WorkspaceStore } from '../src/core';
 import { PluginManager, PluginRegistry } from '../src/plugin-manager';
 import {
   createPriorityDeadlinePlugin,
@@ -136,8 +136,9 @@ describe('DefterCore Eklentileri (Tag + Priority & Deadline)', () => {
     const user = userEvent.setup();
     renderWithPlugins({ seedOnEmpty: true });
 
-    // Bugün ekranında yaklaşan son tarihler (today.aside) ve erişilebilir öncelik metinleri görünür
+    // Bugün ekranında son tarihler (today.aside) ve erişilebilir öncelik metinleri görünür
     const aside = screen.getByLabelText('Yaklaşan ve geciken son tarihler');
+    expect(within(aside).getByRole('heading', { name: 'Son tarihler' })).toBeInTheDocument();
     expect(aside).toHaveTextContent('1 gün gecikti');
     expect(aside).toHaveTextContent('Bugün');
     expect(aside).toHaveTextContent('2 gün kaldı');
@@ -331,5 +332,78 @@ describe('DefterCore Eklentileri (Tag + Priority & Deadline)', () => {
     const layerBar = screen.getByLabelText('Katman çubuğu');
     await user.click(within(layerBar).getByRole('button', { name: 'Etiketler: açık' }));
     expect(within(taskList).queryByRole('button', { name: 'Sunum slaytları' })).not.toBeInTheDocument();
+  });
+
+  it('veri sahipliğini ayrıştırır ve kapat/aç + sayfa yenileme sonrası eklenti verilerini korur', async () => {
+    const user = userEvent.setup();
+    const { adapter, now } = renderWithPlugins({ seedOnEmpty: false });
+    const dueIso = addDaysToIso(now, 3);
+
+    await user.click(screen.getByRole('button', { name: /^Görevler/ }));
+    await user.type(screen.getByLabelText('Yeni görev başlığı'), 'Kalıcılık görevi{Enter}');
+
+    const detailPane = screen.getByRole('region', { name: 'Görev ayrıntıları' });
+    await user.type(within(detailPane).getByLabelText('Yeni etiket adı'), 'mimari');
+    await user.click(within(detailPane).getByRole('button', { name: 'Etiket ekle' }));
+    await user.click(
+      within(within(detailPane).getByRole('group', { name: 'Görev önceliği' })).getByRole(
+        'button',
+        { name: 'Yüksek' },
+      ),
+    );
+    await user.type(within(detailPane).getByLabelText('Son tarih'), dueIso);
+
+    // Çekirdek deposu saf kalmalı; eklenti verileri ayrı ad alanlarında tutulmalı
+    const coreRaw = adapter.getItem(ITEMS_STORAGE_KEY) ?? '';
+    expect(coreRaw).toContain('Kalıcılık görevi');
+    expect(coreRaw).not.toContain('mimari');
+    expect(coreRaw).not.toContain('priority');
+    expect(coreRaw).not.toContain('dueDate');
+
+    expect(adapter.getItem('defter:ns:tag-plugin:assignments')).toContain('mimari');
+    expect(adapter.getItem('defter:ns:priority-deadline-plugin:task-meta')).toContain('high');
+
+    // Her iki eklentiyi kapat
+    const layerBar = screen.getByLabelText('Katman çubuğu');
+    await user.click(within(layerBar).getByRole('button', { name: 'Etiketler: açık' }));
+    await user.click(within(layerBar).getByRole('button', { name: 'Öncelik ve Son Tarih: açık' }));
+
+    // Tam sayfa yenileme simülasyonu (yeni WorkspaceStore + PluginRegistry + PluginManager)
+    const { unmount } = render(<></>);
+    unmount();
+    document.body.innerHTML = '';
+
+    const reloadedStore = new WorkspaceStore(adapter, { seedOnEmpty: false, now: () => now });
+    const reloadedRegistry = new PluginRegistry();
+    reloadedRegistry.registerSafely(createTagPlugin());
+    reloadedRegistry.registerSafely(createPriorityDeadlinePlugin());
+    const reloadedManager = new PluginManager(reloadedRegistry, reloadedStore, adapter);
+    reloadedManager.initialize();
+
+    render(<App store={reloadedStore} pluginManager={reloadedManager} />);
+
+    // Kapalı durum kalıcı ve veri görünmez
+    const reloadedBar = screen.getByLabelText('Katman çubuğu');
+    expect(within(reloadedBar).getByRole('button', { name: 'Etiketler: kapalı' })).toBeInTheDocument();
+    expect(screen.queryByText('#mimari')).not.toBeInTheDocument();
+
+    // Tekrar aç -> tüm veriler eksiksiz geri döner
+    await user.click(within(reloadedBar).getByRole('button', { name: 'Etiketler: kapalı' }));
+    await user.click(
+      within(reloadedBar).getByRole('button', { name: 'Öncelik ve Son Tarih: kapalı' }),
+    );
+    expect(screen.getByText('#mimari')).toBeInTheDocument();
+    expect(screen.getByText('Yüksek öncelik')).toBeInTheDocument();
+    expect(screen.getAllByText('3 gün kaldı').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('Eklentiler sayfasında öncelik çizgisi örnek satırda onay kutusundan önce, tarih ise sonra çizilir', async () => {
+    const user = userEvent.setup();
+    renderWithPlugins({ seedOnEmpty: true });
+
+    await user.click(screen.getByRole('button', { name: /^Eklentiler/ }));
+    const previewLabel = screen.getAllByText('Örnek satır:')[1];
+    const previewBox = previewLabel.parentElement as HTMLElement;
+    expect(previewBox.textContent).toMatch(/Yüksek öncelik.*☐ Yazılım Mühendisliği.*2 gün kaldı/);
   });
 });

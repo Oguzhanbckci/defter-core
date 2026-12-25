@@ -1,18 +1,30 @@
 # DefterCore
 
-**DefterCore**, Yazılım Mühendisliği dersi kapsamında **Plugin Architecture (Eklenti Mimarisi)** odağıyla geliştirilen genişletilebilir bir not ve görev yönetimi web uygulamasıdır.
+**DefterCore**, Yazılım Mühendisliği dersi kapsamında **Plugin Architecture (Eklenti Mimarisi)** odağıyla geliştirilen, eklentilerle genişletilebilen bir not ve görev yönetimi web uygulamasıdır.
 
-Projenin temel hedefi; çekirdek sistemin kodlarını değiştirmeden, açık bir **Eklenti Sözleşmesi (`PluginContract`)** üzerinden yeni özelliklerin modüler biçimde eklenebildiğini, çalışma zamanında etkinleştirilip devre dışı bırakılabildiğini ve eklenti kapatıldığında kullanıcı verilerinin korunduğunu çalışan bir uygulama üzerinde göstermektir.
+Projenin temel amacı; çekirdek sistemin kaynak kodunu değiştirmeden (*Open-Closed Principle*), tip güvenli bir **Eklenti Sözleşmesi (`PluginContract`)** üzerinden yeni özelliklerin modüler biçimde eklenebildiğini, çalışma zamanında etkinleştirilip devre dışı bırakılabildiğini ve eklenti kapatıldığında kullanıcı verilerinin korunduğunu çalışan bir MVP üzerinde kanıtlamaktır.
+
+---
+
+## Tasarım Yaklaşımı: Katman × Kenar
+
+- **Renk kaynağı gösterir:** Çekirdek arayüz tek renk koyu mürekkeple (`#1C2421`) sıcak mineral taş kâğıdı (`#EFECE4` / `#FBFAF7`) üzerinde çizilir.
+- Her eklentinin ürettiği arayüz çıktısı yalnızca kendi `manifest.ink` rengini taşır (`Etiketler`: `#2347C5`, `Öncelik ve Son Tarih`: `#A62458`). Eklentiler kapatıldığında renkleri ekrandan kalkar.
+- **Yuvaları göster (X-Ray modu):** Alt **Katman çubuğundaki** düğme açıldığında, tüm genişletme yuvaları (`task.margin`, `task.meta`, `note.meta`, `editor.fields`, `list.toolbar`, `today.aside`) kesik çizgi ve bağlı eklenti adıyla canlı olarak çerçevelenir.
+- Tasarım ilkeleri, piyasa incelemesi ve hareket token'ları için [DESIGN.md](DESIGN.md) dosyasına bakabilirsiniz.
 
 ---
 
 ## Teknoloji Yığını ve Seçim Gerekçeleri
 
-- **React 19 + TypeScript 5:** Eklenti sözleşmesinin (`PluginContract`, `PluginManifest`, `PluginContext`) derleme zamanında tip güvenli `interface` yapılarıyla tanımlanmasını ve arayüz genişletme yuvalarının (*UI Slots*) bileşen bazlı sunulmasını sağlar.
-- **Vite 6:** Hızlı yerel geliştirme sunucusu ve sıfır ek yapılandırmayla optimize üretim derlemesi sunar.
-- **CSS Modules + Tasarım Değişkenleri:** Hazır şablon veya ağır CSS çatısı kullanmadan, bileşen bazlı izole ve özgün bir ürün arayüzü oluşturmayı sağlar.
-- **Soyut Veri Katmanı (`StorageAdapter` + `LocalStorage`):** Veri erişimini arayüz bileşenlerinden ayırır; yerel bilgisayarda ek veritabanı sunucusu kurmadan kalıcılık sağlar ve ileride IndexedDB veya REST API'ye geçişi kolaylaştırır.
-- **Vitest + React Testing Library:** Hem çekirdek ve eklenti yöneticisi birim testlerini hem de kullanıcı etkileşimli arayüz entegrasyon testlerini hızlı biçimde doğrular.
+| Katman | Teknoloji | Seçim Gerekçesi |
+| :--- | :--- | :--- |
+| **Arayüz & Çekirdek** | React 19 + TypeScript 5.7 | `PluginContract`, `PluginManifest` ve `PluginContext` için derleme zamanı tip güvenliği ve bileşen bazlı yuva (*UI Slot*) yapısı. |
+| **Build & Dev Server** | Vite 6 | Hızlı yerel geliştirme sunucusu ve optimize edilmiş üretim derlemesi. |
+| **Stil Sistemi** | CSS Modules + Tasarım Tokenları | Hazır şablon bağımlılığı olmadan izole, gölgesiz editoryal tasarım ve `--plugin-ink` dinamik renk desteği. |
+| **Veri Saklama** | `StorageAdapter` + `LocalStorage` | Arayüzden bağımsız soyut veri katmanı; eklenti başına `ScopedStorage` ad alanı izolasyonu. |
+| **Yazı Tipleri** | `@fontsource` (çevrimdışı) | `Schibsted Grotesk`, `Literata` ve `IBM Plex Mono` derlemeye gömülüdür; internetsiz sunumda aynı görünüm korunur. |
+| **Otomatik Test** | Vitest 3 + React Testing Library | Birim, sözleşme, mimari sınır, `SlotErrorBoundary` ve kullanıcı etkileşimli entegrasyon testleri (**36 test**). |
 
 ---
 
@@ -21,32 +33,132 @@ Projenin temel hedefi; çekirdek sistemin kodlarını değiştirmeden, açık bi
 ```text
 defter-core/
 ├── docs/
-│   └── Asama_01_Analiz_ve_Mimari.md   # Gereksinim analizi, MoSCoW ve mimari tasarım
+│   └── Asama_01_Analiz_ve_Mimari.md        # Gereksinim analizi, MoSCoW ve mimari notlar
 ├── src/
-│   ├── core/                          # Çekirdek not/görev modelleri ve iş kuralları
-│   ├── storage/                       # Soyut veri saklama katmanı
-│   ├── plugin-api/                    # Eklenti sözleşmesi (PluginContract ve tipler)
-│   ├── plugin-manager/                # PluginRegistry ve PluginManager
-│   ├── plugins/                       # Etiketleme ve Öncelik/Son Tarih eklentileri
-│   └── ui/                            # Kullanıcı arayüzü bileşenleri ve stiller
-└── tests/                             # Otomatik birim ve entegrasyon testleri
+│   ├── core/                               # WorkspaceStore, TaskItem, NoteItem, olaylar, tr-TR metin
+│   ├── storage/                            # StorageAdapter, LocalStorageAdapter, MemoryStorageAdapter, ScopedStorage
+│   ├── plugin-api/                         # PluginContract, PluginManifest, ExtensionSlotName
+│   ├── plugin-manager/                     # PluginRegistry, PluginManager, hata sınıfları
+│   ├── plugins/
+│   │   ├── tag-plugin/                     # Eklenti 1: Etiketler (#2347C5)
+│   │   ├── priority-deadline-plugin/       # Eklenti 2: Öncelik ve Son Tarih (#A62458)
+│   │   ├── faultyRenderDemoPlugin.tsx      # Error Boundary yalıtım demosu (varsayılan kapalı)
+│   │   ├── legacyIncompatiblePlugin.ts     # apiVersion: 99.0.0 uyumsuz sürüm demosu
+│   │   └── index.ts                        # BUILTIN_PLUGINS kayıt listesi
+│   ├── ui/
+│   │   ├── Workbench.tsx                   # Ana çalışma alanı ve Katman Çubuğu
+│   │   ├── SlotFrame.tsx                   # Arayüz genişletme yuvası çerçevesi
+│   │   ├── SlotErrorBoundary.tsx           # Eklenti bazlı çalışma zamanı hata sınırı
+│   │   ├── icons.tsx                       # Tek çizgi (1.5px stroke) SVG ikon seti
+│   │   └── styles/tokens.css               # Renk, tipografi, boşluk ve hareket tokenları
+│   ├── App.tsx
+│   └── main.tsx
+├── tests/                                  # 5 test dosyası (storage, core, plugin-system, workbench, plugins)
+├── DESIGN.md                               # Katman × Kenar tasarım ilkeleri ve hareket tokenları
+└── README.md
 ```
 
 ---
 
-## Kurulum ve Çalıştırma
+## Kurulum, Çalıştırma ve Testler
 
-**Gereksinim:** Node.js 18+ ve npm
+**Gereksinimler:** Node.js 18+ ve npm
 
-```bash
-# Bağımlılıkları yükle
+```powershell
+# 1. Bağımlılıkları yükle
 npm install
 
-# Geliştirme sunucusunu başlat
+# 2. Yerel geliştirme sunucusunu başlat (http://127.0.0.1:5173/)
+#    Durdurmak için terminalde Ctrl+C tuşlarına bas.
 npm run dev
 
-# Otomatik testleri çalıştır
+# 3. Otomatik test paketini çalıştır (5 test dosyası, 36 test)
 npm test
 
-# Tip kontrolü ve üretim derlemesi
+# 4. TypeScript tip kontrolü
+npm run typecheck
+
+# 5. Tip kontrolü ve üretim derlemesi
 npm run build
+```
+
+### Klavye Kısayolları
+- **`/`** (yazım alanı dışındayken): Sol arama kutusuna odaklanır.
+- **`Enter`**: Yeni görev ekler veya düzenlenmekte olan görev/not başlığını kaydeder.
+- **`Escape`**: Kaydedilmemiş görev/not başlığı düzenlemesini iptal edip son geçerli başlığa döner.
+
+---
+
+## Eklenti Mimarisi ve Hata Yalıtımı
+
+1. **`PluginContract v1.0.0` (`src/plugin-api/PluginContract.ts`):** Her eklenti `manifest` (`id`, `name`, `version`, `apiVersion`, `description`, `ink`, `slots`, `defaultEnabled?`), `activate(context)` ve isteğe bağlı `deactivate()`, `renderMarginPreview()`, `renderPreview()` alanlarını uygular.
+2. **6 Genişletme Yuvası (*UI Slots*):** `task.margin`, `task.meta`, `note.meta`, `editor.fields`, `list.toolbar`, `today.aside`.
+3. **`PluginRegistry`:** Kebab-case `id`, `#RRGGBB` renk formatı, geçerli yuva listesi, `apiVersion` eşitliği ve yinelenen kimlik reddini denetler. `eski-arsiv-demo` (`apiVersion: 99.0.0`) bu sayede **Yüklenemedi** olarak raporlanır.
+4. **`PluginManager`:** Yaşam döngüsünü (`enablePlugin`, `disablePlugin`, `togglePlugin`), arama metni/filtre/sıralayıcı zincirini, depolama hatası bildirimini ve `defter:plugins:enabled:v1` durum kalıcılığını yönetir.
+5. **`SlotErrorBoundary`:** Her eklenti yuvası çıktısı ayrı bir React Error Boundary ile sarılır. `Çalışma Zamanı Hata Demosu` (`calisma-hatasi-demo`) açıldığında hata yalnızca `today.aside` yuvasında yalıtılır; çekirdek ve diğer eklentiler çalışmaya devam eder.
+6. **`ScopedStorage`:** Her eklentiye `defter:ns:<pluginId>:*` ad alanında izole depolama verir. Eklenti kapatıldığında kayıtlı veriler **silinmez**; yeniden açıldığında veya sayfa yenilendiğinde geri yüklenir.
+
+---
+
+## Yeni (Üçüncü) Eklenti Geliştirme Rehberi
+
+Çekirdek koda (`src/core`, `src/storage`, `src/plugin-api`, `src/plugin-manager`) **hiç dokunmadan** üçüncü bir eklenti eklemek için iki adım yeterlidir:
+
+### 1. Adım: `src/plugins/reading-time-plugin/readingTimePlugin.tsx` oluşturun
+
+```tsx
+import {
+  SUPPORTED_PLUGIN_API_VERSION,
+  type DefterPlugin,
+  type PluginContext,
+} from '../../plugin-api';
+
+export function createReadingTimePlugin(): DefterPlugin {
+  return {
+    manifest: {
+      id: 'reading-time-plugin',
+      name: 'Okuma Süresi',
+      version: '1.0.0',
+      apiVersion: SUPPORTED_PLUGIN_API_VERSION,
+      description: 'Notların kelime sayısına göre tahmini okuma süresini gösterir.',
+      ink: '#7A5A00',
+      slots: ['note.meta'],
+      defaultEnabled: true,
+    },
+    activate(context: PluginContext) {
+      context.registerSlot('note.meta', ({ note }) => {
+        if (!note) return null;
+        const words = note.content.trim().split(/\s+/).filter(Boolean).length;
+        const minutes = Math.max(1, Math.ceil(words / 200));
+        return <span>~{minutes} dk okuma</span>;
+      });
+    },
+    renderPreview() {
+      return <span>~2 dk okuma</span>;
+    },
+  };
+}
+```
+
+### 2. Adım: `src/plugins/index.ts` içindeki `BUILTIN_PLUGINS` dizisine ekleyin
+
+```ts
+import { createReadingTimePlugin } from './reading-time-plugin/readingTimePlugin';
+
+export const BUILTIN_PLUGINS: readonly DefterPlugin[] = [
+  tagPlugin,
+  priorityDeadlinePlugin,
+  createReadingTimePlugin(),
+  faultyRenderDemoPlugin,
+  legacyIncompatiblePlugin,
+];
+```
+
+Uygulama yeniden açıldığında yeni eklenti **Eklentiler** ekranında, alt **Katman çubuğunda** ve `"Yuvaları göster"` çerçevesinde otomatik olarak görünür.
+
+---
+
+## Bilinen Sınırlılıklar
+
+- MVP kapsamında yalnızca uygulamayla birlikte derlenen güvenilir eklenti modülleri yüklenir; uzaktan indirilen güvenilmeyen üçüncü taraf JavaScript kodları için ayrı bir WebWorker/iframe güvenlik sandbox'ı bulunmamaktadır.
+- Varsayılan veri saklama tarayıcının `localStorage` katmanında (~5 MB, tek cihaz) yapılır; çok kullanıcılı oturum açma ve bulut eşitlemesi kapsam dışıdır.

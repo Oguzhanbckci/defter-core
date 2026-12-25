@@ -45,6 +45,32 @@
   margin-top: 12px;
 }
 
+@keyframes layerFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .pluginLayer {
-  transition: opacity 180ms ease;
+  transition: opacity var(--duration-ui, 180ms) var(--ease-out, ease);
+  animation: layerFadeIn var(--duration-ui, 180ms) var(--ease-out, ease);
+}
+
+.slotCrashBox {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background-color: var(--error-bg);
+  border: 1px solid var(--ink-error);
+  border-radius: var(--radius-control);
+  color: var(--ink-error);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.35;
 }

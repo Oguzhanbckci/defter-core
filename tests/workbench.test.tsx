@@ -113,4 +113,21 @@ describe('DefterCore Çalışma Alanı Arayüzü', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Başlık boş bırakılamaz.');
     expect(noteTitleInput.value).toBe('İlk Not Başlığı');
   });
+
+  it('/ kısayolu yazım alanı dışındayken arama kutusuna odaklanır, input içindeyken normal yazar', async () => {
+    const user = userEvent.setup();
+    renderWithFreshStore(false);
+
+    const searchInput = screen.getByLabelText('Görev ve notlarda ara');
+    const quickTaskInput = screen.getByLabelText('Yeni görev başlığı');
+
+    await user.click(document.body);
+    await user.keyboard('/');
+    expect(searchInput).toHaveFocus();
+
+    await user.click(quickTaskInput);
+    await user.keyboard('a/b');
+    expect(quickTaskInput).toHaveValue('a/b');
+    expect(quickTaskInput).toHaveFocus();
+  });
 });

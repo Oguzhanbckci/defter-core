@@ -395,7 +395,7 @@ export function createPriorityDeadlinePlugin(): DefterPlugin {
         return (
           <div className={styles.asideBox} aria-label="Yaklaşan ve geciken son tarihler">
             <div className={styles.asideHeader}>
-              <h3 className={styles.asideTitle}>Yaklaşan son tarihler</h3>
+              <h3 className={styles.asideTitle}>Son tarihler</h3>
               <span className={styles.asideCount}>{upcoming.length}</span>
             </div>
             <ul className={styles.asideList}>
@@ -422,13 +422,12 @@ export function createPriorityDeadlinePlugin(): DefterPlugin {
       sortMode = 'default';
     },
 
+    renderMarginPreview() {
+      return <PriorityBars level="high" />;
+    },
+
     renderPreview() {
-      return (
-        <span className={styles.previewWrap}>
-          <PriorityBars level="high" />
-          <DueBadge description={{ label: '2 gün kaldı', tone: 'soon', days: 2 }} />
-        </span>
-      );
+      return <DueBadge description={{ label: '2 gün kaldı', tone: 'soon', days: 2 }} />;
     },
   };
 }

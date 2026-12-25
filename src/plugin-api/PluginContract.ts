@@ -90,6 +90,8 @@ export interface DefterPlugin {
   readonly manifest: PluginManifest;
   activate(context: PluginContext): void;
   deactivate?(): void;
-  /** Eklentiler ekranındaki örnek görev satırında canlı önizleme üretir. */
+  /** Eklentiler ekranındaki örnek görev satırında onay kutusundan önce sol kenar önizlemesi üretir. */
+  renderMarginPreview?(ink: string): ReactNode;
+  /** Eklentiler ekranındaki örnek görev satırında başlıktan sonra canlı önizleme üretir. */
   renderPreview?(ink: string): ReactNode;
 }

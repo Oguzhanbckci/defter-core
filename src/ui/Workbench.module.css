@@ -103,6 +103,21 @@
   align-items: center;
 }
 
+.searchKbdHint {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 1px 5px;
+  border: 1px solid var(--rule-color);
+  border-radius: var(--radius-control);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
 .navList {
   display: flex;
   flex-direction: column;
@@ -192,6 +207,17 @@
   color: var(--ink);
 }
 
+@keyframes bannerEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .errorBanner {
   display: flex;
   align-items: center;
@@ -202,6 +228,7 @@
   border-bottom: 1px solid var(--ink-error);
   color: var(--ink-error);
   font-size: var(--text-sm);
+  animation: bannerEnter var(--duration-ui) var(--ease-out);
 }
 
 .errorTextWrap {
@@ -230,6 +257,7 @@
   border-bottom: 1px solid var(--rule-color);
   color: var(--ink);
   font-size: var(--text-sm);
+  animation: bannerEnter var(--duration-ui) var(--ease-out);
 }
 
 /* ─── Ortak Başlık ve Giriş Elemanları ────────────────────────────────── */
@@ -334,10 +362,15 @@
   font-size: var(--text-sm);
   font-weight: 600;
   white-space: nowrap;
+  transition: opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
 
 .primaryBtn:hover {
   opacity: 0.9;
+}
+
+.primaryBtn:active {
+  transform: translateY(1px);
 }
 
 .secondaryBtn {
@@ -352,10 +385,15 @@
   border-radius: var(--radius-control);
   font-size: var(--text-sm);
   white-space: nowrap;
+  transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
 
 .secondaryBtn:hover {
   background-color: var(--subtle-bg);
+}
+
+.secondaryBtn:active {
+  transform: translateY(1px);
 }
 
 .dangerBtn {
@@ -370,12 +408,17 @@
   border-radius: var(--radius-control);
   font-size: var(--text-sm);
   white-space: nowrap;
+  transition: color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
 
 .dangerBtn:hover {
   color: var(--ink-error);
   border-color: var(--ink-error);
   background-color: var(--error-bg);
+}
+
+.dangerBtn:active {
+  transform: translateY(1px);
 }
 
 .textLinkBtn {
@@ -421,6 +464,7 @@
   border-bottom: 1px solid var(--rule-color);
   border-radius: 0;
   background-color: transparent;
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 .taskRow:hover {
@@ -429,6 +473,17 @@
 
 .taskRowSelected {
   background-color: var(--subtle-bg);
+}
+
+@keyframes checkPop {
+  from {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .checkBox {
@@ -443,10 +498,19 @@
   border: 1.5px solid var(--ink);
   border-radius: var(--radius-control);
   color: var(--pure-bg);
+  transition: background-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-spring);
+}
+
+.checkBox:active {
+  transform: scale(0.9);
 }
 
 .checkBoxChecked {
   background-color: var(--ink);
+}
+
+.checkBoxChecked svg {
+  animation: checkPop var(--duration-fast) var(--ease-spring);
 }
 
 .taskTitleBtn {
@@ -476,6 +540,7 @@
   border-radius: 0;
   padding: 12px var(--space-2);
   text-align: left;
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 .notePreviewRow:hover {
@@ -696,6 +761,22 @@
   border-bottom: 1px solid var(--rule-color);
 }
 
+.notesToolbarWrap {
+  padding: 0 var(--space-3);
+}
+
+.notesToolbarWrap:empty {
+  display: none;
+}
+
+.notesIndex .notePreviewRow {
+  padding: 12px var(--space-3);
+}
+
+.notesIndex .emptyLine {
+  padding: var(--space-4) var(--space-3);
+}
+
 .noteEditor {
   display: flex;
   flex-direction: column;
@@ -737,6 +818,7 @@
   flex: 1;
   min-height: 320px;
   width: 100%;
+  max-width: 68ch;
   border: 0;
   padding: 0;
   background: transparent;
@@ -855,7 +937,11 @@
   font-family: var(--font-mono);
   font-size: 12px;
   white-space: nowrap;
-  transition: opacity 180ms ease, background-color 180ms ease;
+  transition: opacity var(--duration-ui) var(--ease-out), background-color var(--duration-ui) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+}
+
+.stripSwitchBtn:active {
+  transform: translateY(1px);
 }
 
 .stripSwitchOn {
@@ -887,7 +973,11 @@
   color: var(--ink-muted);
   font-size: var(--text-sm);
   white-space: nowrap;
-  transition: opacity 180ms ease, color 180ms ease;
+  transition: opacity var(--duration-ui) var(--ease-out), color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+}
+
+.layerToggleBtn:active {
+  transform: translateY(1px);
 }
 
 .layerToggleBtn:hover {
@@ -976,10 +1066,15 @@
   color: var(--ink);
   white-space: nowrap;
   flex-shrink: 0;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
 
 .xrayBtn:hover {
   background-color: var(--subtle-bg);
+}
+
+.xrayBtn:active {
+  transform: translateY(1px);
 }
 
 .xrayBtnActive {
@@ -1008,7 +1103,7 @@
     width: 260px;
     z-index: 40;
     transform: translateX(-100%);
-    transition: transform 180ms ease;
+    transition: transform var(--duration-panel) var(--ease-out);
     border-right: 1px solid var(--rule-strong);
   }
 

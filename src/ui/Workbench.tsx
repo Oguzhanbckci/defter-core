@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -134,9 +135,32 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
   const [showSlots, setShowSlots] = useState(false);
   const [uiError, setUiError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const activeError =
     uiError ?? storeSnapshot.lastError?.message ?? pluginSnapshot.lastError ?? null;
+
+  useEffect(() => {
+    function onGlobalKeyDown(event: KeyboardEvent) {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      searchInputRef.current?.focus();
+    }
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown);
+  }, []);
 
   useEffect(() => {
     if (!notice) {
@@ -186,6 +210,13 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
     store.clearError();
     pluginManager.clearError();
   }
+
+  const handlePluginRenderError = useCallback(
+    (pluginId: string, message: string) => {
+      pluginManager.recordRenderError(pluginId, message);
+    },
+    [pluginManager],
+  );
 
   function showNotice(text: string) {
     setNotice(text);
@@ -366,14 +397,16 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
         <div className={styles.searchWrap}>
           <SearchIcon className={styles.searchIcon} />
           <input
+            ref={searchInputRef}
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Görev ve not ara..."
             aria-label="Görev ve notlarda ara"
+            title="Aramaya odaklan (/)"
             className={styles.searchInput}
           />
-          {searchQuery && (
+          {searchQuery ? (
             <button
               type="button"
               className={styles.searchClear}
@@ -382,6 +415,10 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
             >
               <CloseIcon />
             </button>
+          ) : (
+            <kbd className={styles.searchKbdHint} aria-hidden="true">
+              /
+            </kbd>
           )}
         </div>
 
@@ -427,6 +464,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
         <div className={styles.sidebarFoot}>
           <div>Çekirdek v0.2.0</div>
           <div>Sözleşme API v1.0.0</div>
+          <div>Kısayol: / arama</div>
         </div>
       </aside>
 
@@ -527,6 +565,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                             name="task.margin"
                             showSlots={showSlots}
                             inline
+                            onRenderError={handlePluginRenderError}
                             result={pluginManager.renderSlot('task.margin', {
                               task,
                               targetItem: task,
@@ -555,6 +594,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                             name="task.meta"
                             showSlots={showSlots}
                             inline
+                            onRenderError={handlePluginRenderError}
                             result={pluginManager.renderSlot('task.meta', {
                               task,
                               targetItem: task,
@@ -602,6 +642,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                             name="note.meta"
                             showSlots={showSlots}
                             inline
+                            onRenderError={handlePluginRenderError}
                             result={pluginManager.renderSlot('note.meta', {
                               note,
                               targetItem: note,
@@ -617,6 +658,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                   <SlotFrame
                     name="today.aside"
                     showSlots={showSlots}
+                    onRenderError={handlePluginRenderError}
                     result={pluginManager.renderSlot('today.aside', {
                       view: 'today',
                       onSelectTask: openTaskInPane,
@@ -673,6 +715,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
               <SlotFrame
                 name="list.toolbar"
                 showSlots={showSlots}
+                onRenderError={handlePluginRenderError}
                 result={pluginManager.renderSlot('list.toolbar', {
                   view: 'tasks',
                   onSelectTask: openTaskInPane,
@@ -698,6 +741,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                           name="task.margin"
                           showSlots={showSlots}
                           inline
+                          onRenderError={handlePluginRenderError}
                           result={pluginManager.renderSlot('task.margin', {
                             task,
                             targetItem: task,
@@ -729,6 +773,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                           name="task.meta"
                           showSlots={showSlots}
                           inline
+                          onRenderError={handlePluginRenderError}
                           result={pluginManager.renderSlot('task.meta', {
                             task,
                             targetItem: task,
@@ -793,6 +838,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                   <SlotFrame
                     name="editor.fields"
                     showSlots={showSlots}
+                    onRenderError={handlePluginRenderError}
                     result={pluginManager.renderSlot('editor.fields', {
                       task: selectedTask,
                       targetItem: selectedTask,
@@ -837,14 +883,17 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                 </button>
               </div>
 
-              <SlotFrame
-                name="list.toolbar"
-                showSlots={showSlots}
-                result={pluginManager.renderSlot('list.toolbar', {
-                  view: 'notes',
-                  onSelectNote: openNoteInPane,
-                })}
-              />
+              <div className={styles.notesToolbarWrap}>
+                <SlotFrame
+                  name="list.toolbar"
+                  showSlots={showSlots}
+                  onRenderError={handlePluginRenderError}
+                  result={pluginManager.renderSlot('list.toolbar', {
+                    view: 'notes',
+                    onSelectNote: openNoteInPane,
+                  })}
+                />
+              </div>
 
               {filteredNotes.length === 0 ? (
                 <p className={styles.emptyLine}>
@@ -877,6 +926,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                           name="note.meta"
                           showSlots={showSlots}
                           inline
+                          onRenderError={handlePluginRenderError}
                           result={pluginManager.renderSlot('note.meta', {
                             note,
                             targetItem: note,
@@ -926,6 +976,7 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                   <SlotFrame
                     name="editor.fields"
                     showSlots={showSlots}
+                    onRenderError={handlePluginRenderError}
                     result={pluginManager.renderSlot('editor.fields', {
                       note: effectiveSelectedNote,
                       targetItem: effectiveSelectedNote,
@@ -998,20 +1049,17 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                             {desc.manifest.apiVersion} · yuvalar: {desc.manifest.slots.join(', ')}
                           </p>
 
-                          {isBroken && desc.errorMessage && (
+                          {(isBroken || Boolean(desc.errorMessage)) && desc.errorMessage && (
                             <div className={styles.stripErrorBox} role="alert">
                               <AlertIcon />
                               <span>{desc.errorMessage}</span>
                             </div>
                           )}
 
-                          {!isBroken && desc.renderPreview && (
+                          {!isBroken && (desc.renderPreview || desc.renderMarginPreview) && (
                             <div className={styles.stripPreview}>
                               <span className={styles.stripPreviewLabel}>Örnek satır:</span>
-                              <span className={styles.stripPreviewTitle}>
-                                ☐ Yazılım Mühendisliği raporunu teslim et
-                              </span>
-                              {isEnabled ? (
+                              {isEnabled && desc.renderMarginPreview && (
                                 <span
                                   style={
                                     {
@@ -1020,8 +1068,25 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
                                     } as CSSProperties
                                   }
                                 >
-                                  {desc.renderPreview(desc.manifest.ink)}
+                                  {desc.renderMarginPreview(desc.manifest.ink)}
                                 </span>
+                              )}
+                              <span className={styles.stripPreviewTitle}>
+                                ☐ Yazılım Mühendisliği raporunu teslim et
+                              </span>
+                              {isEnabled ? (
+                                desc.renderPreview && (
+                                  <span
+                                    style={
+                                      {
+                                        '--plugin-ink': desc.manifest.ink,
+                                        color: desc.manifest.ink,
+                                      } as CSSProperties
+                                    }
+                                  >
+                                    {desc.renderPreview(desc.manifest.ink)}
+                                  </span>
+                                )
                               ) : (
                                 <span className={styles.stripPreviewMuted}>
                                   Eklenti kapalı — katman gizlendi, kayıtlı veriler korunuyor.

@@ -38,6 +38,14 @@
   /* Köşe yarıçapları: satırlarda 0, kontrollerde 2px */
   --radius-control: 2px;
 
+  /* Hareket ve geçiş eğrileri (DESIGN.md Bölüm 7) */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  --duration-fast: 120ms;
+  --duration-ui: 180ms;
+  --duration-panel: 240ms;
+
   /* Düzen ölçüleri */
   --sidebar-width: 228px;
   --layer-bar-height: 38px;

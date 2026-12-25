@@ -28,6 +28,7 @@ export interface PluginDescriptor {
   readonly manifest: PluginManifest;
   readonly status: PluginStatus;
   readonly errorMessage: string | null;
+  readonly renderMarginPreview?: (ink: string) => ReactNode;
   readonly renderPreview?: (ink: string) => ReactNode;
 }
 
@@ -99,7 +100,14 @@ export class PluginManager {
   }
 
   private readPersistedStates(): Record<string, boolean> {
-    const raw = this.storageAdapter.getItem(PLUGIN_STATES_STORAGE_KEY);
+    let raw: string | null = null;
+    try {
+      raw = this.storageAdapter.getItem(PLUGIN_STATES_STORAGE_KEY);
+    } catch (err) {
+      this.lastError =
+        err instanceof Error ? err.message : 'Eklenti durumları yerel depolamadan okunamadı.';
+      return {};
+    }
     if (!raw) {
       return {};
     }
@@ -144,6 +152,7 @@ export class PluginManager {
       manifest: plugin.manifest,
       status: this.states.get(plugin.manifest.id) ?? 'disabled',
       errorMessage: this.errors.get(plugin.manifest.id) ?? null,
+      renderMarginPreview: plugin.renderMarginPreview?.bind(plugin),
       renderPreview: plugin.renderPreview?.bind(plugin),
     }));
 
@@ -446,6 +455,17 @@ export class PluginManager {
       }
     }
     return result;
+  }
+
+  recordRenderError(pluginId: string, message: string): void {
+    if (!this.registry.has(pluginId) || this.states.get(pluginId) !== 'enabled') {
+      return;
+    }
+    if (this.errors.get(pluginId) === message) {
+      return;
+    }
+    this.errors.set(pluginId, message);
+    this.emitChange();
   }
 
   getLastError(): string | null {
