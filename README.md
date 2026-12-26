@@ -36,6 +36,10 @@ defter-core/
 ├── .github/
 │   └── workflows/
 │       └── ci.yml                          # Otomatik tip kontrolü, test ve üretim derlemesi (GitHub Actions)
+├── docs/
+│   ├── Asama_01_Analiz_ve_Mimari.md        # Aşama 1 gereksinim ve mimari hazırlık dokümanı
+│   ├── DefterCore_Proje_Raporu.pdf         # Nihai proje raporu (PDF)
+│   └── DefterCore_Sunum.pdf                # Proje sunumu (16:9 PDF, 11 slayt)
 ├── src/
 │   ├── core/                               # WorkspaceStore, TaskItem, NoteItem, olaylar, tr-TR metin
 │   ├── storage/                            # StorageAdapter, LocalStorageAdapter, MemoryStorageAdapter, ScopedStorage

@@ -1,7 +1,7 @@
 # Aşama 1 — Gereksinim Analizi ve Yazılım Mimarisi Tasarımı
 
 - **Proje Adı:** DefterCore — Plugin Tabanlı Genişletilebilir Not ve Görev Yönetimi Uygulaması
-- **Üniversite / Bölüm:** Kastamonu Üniversitesi · Mühendislik ve Mimarlık Fakültesi · Yazılım Mühendisliği Bölümü
+- **Üniversite / Bölüm:** Kastamonu Üniversitesi · Mühendislik ve Mimarlık Fakültesi · Bilgisayar Mühendisliği Bölümü
 - **Ders:** Yazılım Mühendisliği Proje Raporu (Hazırlık Çalışması)
 - **Hazırlayan:** Oğuzhan Bıçakcı (234410084)
 - **Ders Sorumlusu:** Ahmet Nusret Özalp
