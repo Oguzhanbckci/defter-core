@@ -59,16 +59,6 @@ export function TrashIcon({ className }: IconProps) {
   );
 }
 
-export function MenuIcon({ className }: IconProps) {
-  return (
-    <svg className={className} width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-      <line x1="2.5" y1="4.5" x2="15.5" y2="4.5" stroke="currentColor" strokeWidth="1.6" />
-      <line x1="2.5" y1="9" x2="15.5" y2="9" stroke="currentColor" strokeWidth="1.6" />
-      <line x1="2.5" y1="13.5" x2="15.5" y2="13.5" stroke="currentColor" strokeWidth="1.6" />
-    </svg>
-  );
-}
-
 export function CloseIcon({ className }: IconProps) {
   return (
     <svg className={className} width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">

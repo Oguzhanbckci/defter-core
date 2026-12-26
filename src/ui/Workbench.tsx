@@ -253,6 +253,9 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
     try {
       const created = store.createTask({ title: newTaskTitle });
       setNewTaskTitle('');
+      if (statusFilter === 'completed') {
+        setStatusFilter('all');
+      }
       setUiError(null);
       setSelectedTaskId(created.id);
       showNotice('Görev eklendi.');
@@ -532,7 +535,13 @@ export function Workbench({ store, pluginManager }: WorkbenchProps) {
               ref={searchInputRef}
               type="search"
               value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
+              onChange={(event) => {
+                const nextQuery = event.target.value;
+                setSearchQuery(nextQuery);
+                if (nextQuery.trim() && view === 'plugins') {
+                  setView('today');
+                }
+              }}
               placeholder="Görev ve not ara..."
               aria-label="Görev ve notlarda ara"
               title="Aramaya odaklan (/)"

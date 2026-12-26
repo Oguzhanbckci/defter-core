@@ -24,7 +24,8 @@ Projenin temel amacı; çekirdek sistemin kaynak kodunu değiştirmeden (*Open-C
 | **Stil Sistemi** | CSS Modules + Tasarım Tokenları | Hazır şablon bağımlılığı olmadan izole, gölgesiz editoryal tasarım ve `--plugin-ink` dinamik renk desteği. |
 | **Veri Saklama** | `StorageAdapter` + `LocalStorage` | Arayüzden bağımsız soyut veri katmanı; eklenti başına `ScopedStorage` ad alanı izolasyonu. |
 | **Yazı Tipleri** | `@fontsource` (çevrimdışı) | `Bricolage Grotesque` ve `Source Sans 3` derlemeye gömülüdür; internetsiz sunumda aynı görünüm korunur. |
-| **Otomatik Test** | Vitest 3 + React Testing Library | Birim, sözleşme, mimari sınır, `SlotErrorBoundary` ve kullanıcı etkileşimli entegrasyon testleri (**39 test**). |
+| **Otomatik Test** | Vitest 3 + React Testing Library | Birim, sözleşme, mimari sınır, `SlotErrorBoundary` ve kullanıcı etkileşimli entegrasyon testleri (**41 test**). |
+| **CI/CD** | GitHub Actions (`.github/workflows/ci.yml`) | Her `main` push ve PR'da otomatik tip kontrolü, test koşumu ve üretim derlemesi doğrulaması. |
 
 ---
 
@@ -32,8 +33,9 @@ Projenin temel amacı; çekirdek sistemin kaynak kodunu değiştirmeden (*Open-C
 
 ```text
 defter-core/
-├── docs/
-│   └── Asama_01_Analiz_ve_Mimari.md        # Gereksinim analizi, MoSCoW ve mimari notlar
+├── .github/
+│   └── workflows/
+│       └── ci.yml                          # Otomatik tip kontrolü, test ve üretim derlemesi (GitHub Actions)
 ├── src/
 │   ├── core/                               # WorkspaceStore, TaskItem, NoteItem, olaylar, tr-TR metin
 │   ├── storage/                            # StorageAdapter, LocalStorageAdapter, MemoryStorageAdapter, ScopedStorage
@@ -72,7 +74,7 @@ npm install
 #    Durdurmak için terminalde Ctrl+C tuşlarına bas.
 npm run dev
 
-# 3. Otomatik test paketini çalıştır (5 test dosyası, 39 test)
+# 3. Otomatik test paketini çalıştır (5 test dosyası, 41 test)
 npm test
 
 # 4. TypeScript tip kontrolü
@@ -88,15 +90,30 @@ npm run build
 - **`Enter`**: Yeni görev ekler veya düzenlenmekte olan görev/not başlığını kaydeder.
 - **`Escape`**: Kaydedilmemiş görev/not başlığı düzenlemesini iptal edip son geçerli başlığa döner.
 
+### Sürekli Entegrasyon (CI/CD)
+`.github/workflows/ci.yml` akışı, `main` dalına yapılan her `push` ve `pull_request` işleminde sırasıyla `npm ci`, `npm run typecheck`, `npm test` ve `npm run build` adımlarını otomatik olarak çalıştırır.
+
+---
+
+## Gerçekleştirilen Gereksinimler ve Hata Yönetimi
+
+| Kategori | Kapsam | Uygulanan Mekanizma |
+| :--- | :--- | :--- |
+| **Çekirdek İşlevler** | Not ve görev yönetimi | `WorkspaceStore` üzerinden oluşturma, görüntüleme, düzenleme, silme, görev tamamlama durumu değiştirme ve durum filtresi (`Tümü` / `Devam eden` / `Tamamlanan`). |
+| **Arama ve Kalıcılık** | `tr-TR` arama ve veri saklama | Türkçe `İ/i` ve `I/ı` duyarlı arama (`#etiket` dahil), arayüzden ayrılmış `StorageAdapter` ve `LocalStorageAdapter` ile tarayıcıda kalıcı saklama. |
+| **Eklenti Mimarisi** | Genişletilebilirlik (MVP) | `PluginContract v1.0.0`, `PluginRegistry`, `PluginManager`, `ScopedStorage`, çalışma zamanında aç/kapa ve veri korunumu, sabit alt **Katman Çubuğu** ve `"Yuvaları göster"` (X-Ray) denetçisi. |
+| **İki Çalışan Eklenti** | Modüler özellik katmanları | **Etiketler** (`tag-plugin`: çoklu etiket, katalog yönetimi, filtreleme) ve **Öncelik ve Son Tarih** (`priority-deadline-plugin`: düşük/orta/yüksek öncelik, son tarih rozetleri, sıralama/filtreleme, `Son tarihler` özeti). |
+| **Hata ve İstisna Yönetimi** | Kullanıcı ve sistem güvenilirliği | `CoreValidationError` (boş/200+ karakter başlık), bozuk JSON yedekleme (`defter:core:corrupted_backup`), `StorageReadError`/`StorageWriteError` (erişim/kota uyarısı), `PluginRegistrationError` (yinelenen kimlik, geçersiz manifest, uyumsuz `apiVersion`) ve `SlotErrorBoundary` (render çökmesi yalıtımı). |
+
 ---
 
 ## Eklenti Mimarisi ve Hata Yalıtımı
 
 1. **`PluginContract v1.0.0` (`src/plugin-api/PluginContract.ts`):** Her eklenti `manifest` (`id`, `name`, `version`, `apiVersion`, `description`, `ink`, `slots`, `defaultEnabled?`), `activate(context)` ve isteğe bağlı `deactivate()`, `renderMarginPreview()`, `renderPreview()` alanlarını uygular.
 2. **6 Genişletme Yuvası (*UI Slots*):** `task.margin`, `task.meta`, `note.meta`, `editor.fields`, `list.toolbar`, `today.aside`.
-3. **`PluginRegistry`:** Kebab-case `id`, `#RRGGBB` renk formatı, geçerli yuva listesi, `apiVersion` eşitliği ve yinelenen kimlik reddini denetler. `eski-arsiv-demo` (`apiVersion: 99.0.0`) bu sayede **Yüklenemedi** olarak raporlanır.
+3. **`PluginRegistry`:** Kebab-case `id`, `#RRGGBB` renk formatı, geçerli yuva listesi, `apiVersion` eşitliği ve yinelenen kimlik reddini denetler. `eski-arsiv-demo` (`apiVersion: 99.0.0`) fikstürü canlı arayüzü sade tutmak için `BUILTIN_PLUGINS` dışında bırakılmıştır; reddedilme ve `"Yüklenemedi"` davranışı `tests/plugin-system.test.tsx` ve `tests/plugins.test.tsx` testlerinde otomatik olarak doğrulanır.
 4. **`PluginManager`:** Yaşam döngüsünü (`enablePlugin`, `disablePlugin`, `togglePlugin`), arama metni/filtre/sıralayıcı zincirini, depolama hatası bildirimini ve `defter:plugins:enabled:v1` durum kalıcılığını yönetir.
-5. **`SlotErrorBoundary`:** Her eklenti yuvası çıktısı ayrı bir React Error Boundary ile sarılır. `Çalışma Zamanı Hata Demosu` (`calisma-hatasi-demo`) açıldığında hata yalnızca `today.aside` yuvasında yalıtılır; çekirdek ve diğer eklentiler çalışmaya devam eder.
+5. **`SlotErrorBoundary`:** Her eklenti yuvası çıktısı ayrı bir React Error Boundary ile sarılır. `calisma-hatasi-demo` fikstürü canlı listede (`BUILTIN_PLUGINS`) gösterilmez; render sırasında çöken bir eklentinin yalnızca kendi yuvasında yalıtılıp çekirdek ve diğer eklentilerin çalışmaya devam ettiği `tests/plugin-system.test.tsx` içinde otomatik olarak doğrulanır.
 6. **`ScopedStorage`:** Her eklentiye `defter:ns:<pluginId>:*` ad alanında izole depolama verir. Eklenti kapatıldığında kayıtlı veriler **silinmez**; yeniden açıldığında veya sayfa yenilendiğinde geri yüklenir.
 
 ---

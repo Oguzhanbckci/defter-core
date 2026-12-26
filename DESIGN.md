@@ -17,21 +17,21 @@ Bu belge, **DefterCore** uygulamasının görsel kimliğini, tipografi kurallar�
    - Görev ve not listeleri ince `1px` ayırıcı çizgilerle bölünmüş beyaz kâğıt yapraklarıdır (`#FFFFFF`). Yan panel sıkışıklığı yerine bir göreve veya nota tıklandığında ayrıntı/düzenleme paneli **doğrudan tıklanan öğenin hemen altında** satır içi (*inline accordion*) genişler.
    - Her ekran kendi kullanım amacına göre farklılaşır: **Bugün** (günlük odak görünümü), **Görevler** (hızlı satır girişi + satır altı genişleyen ayrıntı alanı), **Notlar** (tam genişlikli not listesi + satır altı genişleyen yazım sayfası) ve **Eklentiler** (canlı önizlemeli sade yatay şeritler).
 3. **Mimari Şeffaflık (Katman Çubuğu ve Yuva Denetçisi):**
-   - Ekranın altındaki sabit **Katman Çubuğu**, etkin eklentileri kendi mürekkep kareleriyle gösterir ve tek tıkla açıp kapatmayı sağlar.
-   - **"Yuvaları göster"** düğmesi açıldığında tüm genişletme yuvaları (`task.margin`, `task.meta`, `note.meta`, `editor.fields`, `list.toolbar`, `today.aside`) kesik çizgiyle çerçevelenir; üzerinde yuvanın adı ve onu dolduran eklenti (veya boş olduğu) teknik yazı tipiyle belirtilir.
+   - Tarayıcı ekranının en altında sabit (`position: fixed; bottom: 0`) duran ve kaydırırken hep görünür kalan **Katman Çubuğu**, etkin eklentileri kendi renk kareleriyle gösterir ve tek tıkla açıp kapatmayı sağlar.
+   - **"Yuvaları göster"** düğmesi açıldığında tüm genişletme yuvaları (`task.margin`, `task.meta`, `note.meta`, `editor.fields`, `list.toolbar`, `today.aside`) kesik çizgiyle çerçevelenir; üzerinde yuvanın adı ve onu dolduran eklenti (veya boş olduğu) belirtilir.
 
 ---
 
-## 2. Renk Token'ları (Açık Çalışma Alanı + Lacivert Kenar Çubuğu)
+## 2. Renk Token'ları (Açık Çalışma Alanı + Lacivert Üst Çubuk)
 
 | Rol | CSS Değişkeni | Değer | Kullanım |
 | :--- | :--- | :---: | :--- |
 | Arka plan (çalışma alanı) | `--paper-bg`, `--sheet-bg` | `#F8FAFD` | Ana uygulama arka planı |
-| Saf yüzey (aktif alan) | `--pure-bg` | `#FFFFFF` | Giriş alanları, sağ ayrıntı yaprağı, alt katman çubuğu |
+| Saf yüzey (aktif alan) | `--pure-bg` | `#FFFFFF` | Giriş alanları, beyaz kâğıt yaprakları, alt katman çubuğu |
 | Alt yüzey | `--subtle-bg` | `#ECF2FA` | Seçili satır ve hover zemini |
-| Kenar çubuğu | `--sidebar-bg` | `#14213D` | Lacivert sol navigasyon ve mobil üst çubuk |
-| Kenar çubuğu yazısı | `--sidebar-text` | `#E8EEF7` | Sol menü metin ve marka rengi |
-| Kenar çubuğu seçili öğe | `--sidebar-active-bg` | `#2A3D69` | Aktif sekme vurgusu |
+| Üst gezinme çubuğu | `--sidebar-bg` | `#14213D` | Lacivert yatay üst gezinme çubuğu (`sticky`) |
+| Üst çubuk yazısı | `--sidebar-text` | `#E8EEF7` | Menü metin ve marka rengi |
+| Üst çubuk seçili öğe | `--sidebar-active-bg` | `#2A3D69` | Aktif sekme vurgusu |
 | Çizgi | `--rule-color` | `#D5DEEA` | `1px` satır ve panel ayırıcı çizgiler |
 | Çekirdek mürekkep | `--ink` | `#14213D` | Metin, onay kutusu ve `"Ekle"` butonu (yazısı beyaz) |
 | İkincil metin | `--ink-muted` | `#55607A` | Açıklamalar, zaman damgaları, boş durum metinleri |
@@ -63,7 +63,7 @@ Yazı tipleri `@fontsource` ile projeye gömülür; mono font kullanılmaz ve uy
 - Klavye odağı: `2px solid var(--ink)` çerçeve (`outline-offset: 2px`).
 - `prefers-reduced-motion: reduce` desteklenir.
 - Tüm etkileşimli öğelerde Türkçe `aria-label`, `role="checkbox"`, `aria-checked`, `aria-pressed` ve `role="alert"` kullanılır.
-- Masaüstü (`1440px`) ve mobil (`375px`) ekranlarda yatay taşma olmadan çalışır; mobilde ayrıntı yaprağı tam ekran açılır, alttaki katman çubuğu görünür kalır.
+- Masaüstü (`1440px`) ve mobil (`375px`) ekranlarda yatay taşma olmadan çalışır; görev/not ayrıntıları tıklanan satırın hemen altında genişler, alttaki katman çubuğu kaydırırken ekranın altında sabit görünür kalır.
 
 ---
 
@@ -86,18 +86,18 @@ Aşağıdaki karşılaştırma, üretkenlik ve eklenti tabanlı modern masaüst�
 | :--- | :--- | :--- | :--- | :--- |
 | **Linear** | Sol gezinme + sıkı satırlı ana liste + sağ bağlamsal ayrıntı paneli | İnce çizgili (`hairline`) ayrım, `4px` ritim ızgarası, tek vurgu rengi kuralı, `150ms` altı hızlı geçişler, klavye önceliği | Modalsız bölünmüş yaprak (*split-pane*), `1px` ayırıcılar, hızlı `Enter`/`Escape` akışı ve kısa keşfedilebilir ipuçları | Koyu tema (*dark-mode*) ve mor-mavi/indigo vurgu tonları |
 | **Things 3** | *Bugün / Yaklaşan* odaklı sade listeler ve ferah beyaz alan | **Aşamalı açıklama** (*Progressive Disclosure*): ayrıntılar satırı kalabalıklaştırmaz, seçilince açılır; dokunsal tamamlama hissi | `Bugün` görünümünün sade odağı, satırlarda yalnızca taranabilir özet bilgi, görev tamamlamada net ve tatmin edici geri bildirim | Gölgeli yüzen kart kutuları ve aşırı yuvarlatılmış bileşenler |
-| **iA Writer & Bear** | Dikkati dağıtmayan tek sayfalık editoryal yazım alanı | Okuma/yazma konforu için optimize edilmiş satır genişliği (*measure*), dengeli serif/sans/mono tipografi eşleşmesi | `Notlar` ekranında **`Literata`** ile `62ch–72ch` ideal satır genişliği, kâğıt benzeri sakin yazım yüzeyi | Kalabalık zengin metin araç çubukları ve dekoratif renk vurguları |
+| **iA Writer & Bear** | Dikkati dağıtmayan tek sayfalık editoryal yazım alanı | Okuma/yazma konforu için optimize edilmiş satır genişliği (*measure*), dengeli başlık/gövde tipografi eşleşmesi | `Notlar` ekranında **`Source Sans 3`** ile `72ch` ideal satır genişliği, kâğıt benzeri sakin yazım yüzeyi | Kalabalık zengin metin araç çubukları ve dekoratif renk vurguları |
 | **Obsidian** | Modüler panel düzeni + kapsamlı eklenti/stil ayarları | Her şeyin eklenti/CSS token üzerinden özelleştirilebilmesi ve eklenti bazlı net yönetim ekranı | Merkezi CSS token mimarisi, her eklentinin kendi durum/yuva/hata bilgisini şeffaf biçimde göstermesi | İlk açılışta aşırı yoğun ve mühendislik paneli gibi duran karmaşık ayar yığını |
 | **VS Code & Raycast** | Çekirdek arayüz + izole eklenti katmanı / komut paleti | Çekirdek ile eklenti çalışma alanının kesin ayrımı; hatalı eklentinin arayüzü çökertmemesi; tutarlı çizgi ikon dili | Sürüm/API doğrulaması, hata izolasyonu (`Yüklenemedi`), tek çizgi (`1.5px` stroke) ikon tutarlılığı | Ağır eklenti mağazası kart ızgaraları ve çok renkli uygulama simgeleri |
 | **Notion** | Modüler bloklar + bağlamsal sayfa özellikleri | Sayfa/kayıt metaverisinin içeriği bölmeden düzenli biçimde bağlanması | Eklenti alanlarının çekirdek başlık/metin akışını bozmadan `editor.fields` yuvasında derli toplu toplanması | Her yeri kaplayan veritabanı kontrolleri ve görsel gürültü yaratan kapak/emoji süsleri |
 
 ### Benimsenen Yerleşim ve Okuma Ritmi İlkeleri
 
-- **Aşamalı Açıklama (*Progressive Disclosure* — Things 3):** Liste satırları yalnızca taranabilir temel bilgiyi (öncelik çizgisi, onay kutusu, başlık, etiket, son tarih) gösterir; notlar, katalog yönetimi ve tarih seçiciler gibi ayrıntılar yalnızca ilgili öğe seçildiğinde sağ yaprakta açılır.
-- **Bağlamsal Bölünmüş Yaprak (*Contextual Split-Pane* — Linear & Bear):** Ekranı karartan ağır modallar yerine liste bağlamını koruyan yan yana çalışma düzeni kullanılır.
-- **Editoryal Satır Genişliği (*Measure* — iA Writer):** `Notlar` düzenleyicide uzun paragrafların gözü yormaması için metin bloğu ideal okuma bandında (`62ch–72ch`) tutulur.
-- **Klavye-Öncelikli Ergonomi (*Keyboard-First* — Linear & Raycast):** `Enter` ile hızlı ekleme ve başlık kaydetme, `Escape` ile iptal, ileride opsiyonel olarak eklenebilecek keşfedilebilir kısayol ipuçları (`/` ile arama, `N` ile yeni görev) klavye akışını destekler.
-- **Eklenti Merkezi Şeffaflığı (Obsidian & VS Code):** `Eklentiler` ekranında her modülün kimliği, sürümü, API uyumluluğu, kullandığı yuvalar, canlı örnek satırı ve hata izolasyon durumu tek bakışta okunabilir olmalıdır.
+- **Aşamalı Açıklama (*Progressive Disclosure* — Things 3):** Liste satırları yalnızca taranabilir temel bilgiyi (öncelik çizgisi, onay kutusu, başlık, etiket, son tarih) gösterir; notlar, katalog yönetimi ve tarih seçiciler gibi ayrıntılar yalnızca ilgili öğe seçildiğinde hemen satırın altında açılır.
+- **Satır İçi Genişleyen Çalışma Düzeni (*Inline Accordion*):** Ekranı karartan ağır modallar veya dar yan paneller yerine liste bağlamını koruyan ferah satır altı genişleme düzeni kullanılır.
+- **Editoryal Satır Genişliği (*Measure* — iA Writer):** `Notlar` düzenleyicide uzun paragrafların gözü yormaması için metin bloğu ideal okuma bandında (`72ch`) tutulur.
+- **Klavye-Öncelikli Ergonomi (*Keyboard-First* — Linear & Raycast):** `Enter` ile hızlı ekleme ve başlık kaydetme, `Escape` ile iptal, keşfedilebilir kısayollar (`/` ile arama, `N` ile yeni görev) klavye akışını destekler.
+- **Eklenti Merkezi Şeffaflığı (Obsidian & VS Code):** `Eklentiler` ekranında her modülün adı, açıklaması, sürümü, canlı örnek satırı ve aç/kapat durumu sade biçimde tek bakışta okunabilir olmalıdır.
 
 ---
 
@@ -111,7 +111,7 @@ Aşağıdaki karşılaştırma, üretkenlik ve eklenti tabanlı modern masaüst�
 | :--- | :--- | :---: |
 | **Mikro geri bildirim** | Hover, buton basımı (`:active`), onay kutusu tik değişimi | `100ms – 150ms` |
 | **Arayüz geçişi** | Eklenti katmanı aç/kapa, bildirim/hata bandı girişi, sekme geçişi | `150ms – 180ms` |
-| **Yapısal geçiş** | Mobil gezinme çekmecesi, tam ekran ayrıntı yaprağı | `220ms – 260ms` |
+| **Yapısal geçiş** | Satır altı ayrıntı paneli ve not düzenleyici açılışı | `180ms` |
 
 ### Planlanan CSS Easing Token'ları (`tokens.css` için)
 
@@ -143,7 +143,7 @@ Aşağıdaki karşılaştırma, üretkenlik ve eklenti tabanlı modern masaüst�
 | **Framer Motion / Motion** | Karmaşık yay fizikleri ve paylaşılan düzen geçişleri | **Kullanılmıyor.** Basit ve hızlı üretkenlik geçişleri (`120–240ms`) için saf CSS geçişleri yeterlidir; paket boyutu küçük tutulur. |
 | **Radix UI / Headless Primitives** | Erişilebilir dialog, switch, combobox davranışları (Raycast/Linear benzeri araçlar) | **Kısmi ilke aktarımı.** Ağır ek bağımlılık yerine WAI-ARIA kurallarına (`role="switch"`, `role="checkbox"`, `aria-pressed`, `aria-live`/`role="alert"`, klavye odak halkası) doğrudan uyulan özel React bileşenleri. |
 | **Lucide / Özel `1.5px` Stroke SVG** | Yoğun arayüzlerde tutarlı monokrom ikon dili (VS Code, Raycast) | **Kullanılıyor.** `src/ui/icons.tsx` içinde tek çizgi kalınlığına sahip hafif özel SVG ikon seti; emoji kullanılmaz. |
-| **`@fontsource` Yerel Font Paketleri** | Harici CDN bağımsız kurumsal ve editoryal tipografi | **Kullanılıyor.** Demo ve sunumda internet bağlantısı gerektirmeyen tutarlı `Schibsted Grotesk`, `Literata` ve `IBM Plex Mono`. |
+| **`@fontsource` Yerel Font Paketleri** | Harici CDN bağımsız kurumsal ve editoryal tipografi | **Kullanılıyor.** Demo ve sunumda internet bağlantısı gerektirmeyen tutarlı `Bricolage Grotesque` ve `Source Sans 3`. |
 
 ### Değerlendirmeye Açık Sonraki Tasarım İyileştirme Adayları
 
@@ -151,8 +151,8 @@ Onayından sonra aşağıdaki iyileştirmeler tek tek ve küçük adımlarla uyg
 
 - [x] `tokens.css` içine `--ease-out`, `--ease-in`, `--ease-spring` ve süre token'larının eklenmesi.
 - [x] Görev tamamlama onay kutusuna (`checkBox`) `120ms` ölçek/opaklık mikro-etkileşimi ve satır hover/seçim geçişlerinin yumuşatılması.
-- [x] Eklenti katmanı açılıp kapandığında (`SlotFrame`), mobil çekmecede ve bildirim bandında `opacity` / `transform` tabanlı pürüzsüz geçiş.
-- [x] `Notlar` ekranındaki metin düzenleme alanında ideal okuma satır genişliği (`max-width: 68ch`) uygulaması.
+- [x] Eklenti katmanı açılıp kapandığında (`SlotFrame`), satır altı ayrıntı panelinde ve bildirim bandında `opacity` / `transform` tabanlı pürüzsüz geçiş.
+- [x] `Notlar` ekranındaki metin düzenleme alanında ideal okuma satır genişliği (`max-width: 72ch`) uygulaması.
 - [x] `Yuvaları göster` modunda kesik çizgi çerçevelerin ve eklenti etiketi hizalamasının inceltilmesi.
 - [x] `Eklentiler` ekranındaki aç/kapat anahtarlarına ve alt `Katman Çubuğu` düğmelerine daha net `:active` dokunsal geri bildirim eklenmesi.
 - [x] İsteğe bağlı klavye kısayolu ipuçlarının (`/` ile arama odaklama, `Enter`/`Escape` açıklaması) sade biçimde görünür kılınması.

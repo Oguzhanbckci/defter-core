@@ -199,4 +199,35 @@ describe('DefterCore Çalışma Alanı Arayüzü', () => {
     expect(screen.queryByText(/Eski Arşiv Biçimi/)).not.toBeInTheDocument();
     expect(screen.queryByText(/yuvalar:/)).not.toBeInTheDocument();
   });
+
+  it('Tamamlanan filtresi seçiliyken yeni görev eklendiğinde filtre Tümü olur ve görev hemen görünür', async () => {
+    const user = userEvent.setup();
+    renderWithFreshStore(false);
+
+    await user.click(screen.getByRole('button', { name: /^Görevler/ }));
+    await user.click(screen.getByRole('button', { name: 'Tamamlanan' }));
+    await user.type(screen.getByLabelText('Yeni görev başlığı'), 'Görünür yeni görev{Enter}');
+
+    expect(screen.getByRole('button', { name: 'Görünür yeni görev' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tümü' }).className).toMatch(/filterBtnActive/);
+  });
+
+  it('Eklentiler sekmesindeyken arama kutusuna yazıldığında otomatik olarak sonuç görünümüne geçer', async () => {
+    const user = userEvent.setup();
+    const store = renderWithFreshStore(false);
+    act(() => {
+      store.createTask({ title: 'Sunum notlarını gözden geçir' });
+      store.createTask({ title: 'Başka bir madde' });
+    });
+
+    await user.click(screen.getByRole('button', { name: /^Eklentiler/ }));
+    expect(screen.getByRole('heading', { name: 'Eklentiler' })).toBeInTheDocument();
+
+    const searchInput = screen.getByLabelText('Görev ve notlarda ara');
+    await user.type(searchInput, 'sunum');
+
+    expect(screen.getByRole('heading', { name: 'Bugün' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sunum notlarını gözden geçir' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Başka bir madde' })).not.toBeInTheDocument();
+  });
 });

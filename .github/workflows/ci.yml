@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  dogrulama:
+    name: Tip Kontrolü, Test ve Derleme
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Node.js ortamını kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Bağımlılıkları yükle
+        run: npm ci
+
+      - name: TypeScript tip kontrolü
+        run: npm run typecheck
+
+      - name: Otomatik testleri çalıştır
+        run: npm test
+
+      - name: Üretim derlemesini doğrula
+        run: npm run build
